@@ -1,5 +1,21 @@
 # Devlog — The Lamplighter's Round
 
+## v0.2.0 — M2: six rounds on the sign (2026-12-27)
+
+The parish grows to six rounds. Millpond Walk (IV) is the
+rest after Chapel Green — five lamps, ten turns of slack, and
+the first ribbons and sooty glass showing on the lamps.
+Ropewalk Rows (V) is the spike: six lamps against four turns
+of slack, spend the can where the walk is longest. St
+Cuthbert's Close (VI) is the climax — seven lamps across a
+fifteen-wide close, par 72, and the round turns on which side
+of the parish your oil belongs to before you spend a measure
+of it. Every new round is solver-certified; greedy-nearest,
+farthest-first and left-to-right walking all dawn on IV–VI
+(greedy wastes 18 / 12 / 32 turns against par), random walks
+win 0/300 everywhere. The depth rules stay sealed on the
+sign — their tells are drawn and waiting.
+
 ## v0.1.0 — M1: first lighting (2026-12-27)
 
 Dusk falls on the parish. The lamplighter walks three rounds —
