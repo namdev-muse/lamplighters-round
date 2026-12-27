@@ -1,8 +1,8 @@
-// The Lamplighter's Round v0.3.0 — a dusk parish in Canvas 2D.
+// The Lamplighter's Round v0.4.0 — a dusk parish in Canvas 2D.
 // Enamel street signs, cobbled lanes, brick house fronts and a
 // lamplighter with pole and oil can, all drawn for this game.
 // The sim lives in physics.js; this file is scene, sound, input.
-import { VERSION, ROUNDS, newRun, applyAction, litCount } from './physics.js?v=0.3.0';
+import { VERSION, ROUNDS, newRun, applyAction, litCount, effectiveCap } from './physics.js?v=0.4.0';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -178,6 +178,8 @@ function act(action) {
       toast('The can is dry — that lamp stays dark. Refill at the oil store.');
       sfx.dry();
     } else if (ev.type === 'sooty') {
+      const lamp = run.parsed.lamps[ev.lamp];
+      floater(cx(lamp.x), cy(lamp.y) - g.tile * 0.62, 'T — trim the wick', '#ffd98a');
       toast('Soot on the glass — trim the wick (T) before it will light.');
       sfx.dry();
     } else if (ev.type === 'refill') {
@@ -186,7 +188,9 @@ function act(action) {
     } else if (ev.type === 'trimmed') {
       toast('Wick trimmed clean.', 1800); sfx.trim();
     } else if (ev.type === 'gust') {
-      toast(`A gust off the green — ${ev.count} exposed lamp${ev.count > 1 ? 's' : ''} blown out!`);
+      toast(ev.count
+        ? `A gust off the green — ${ev.count} ribboned lamp${ev.count > 1 ? 's' : ''} blown out!`
+        : 'A gust off the green — no ribboned lamp was lit to lose.');
       sfx.gust();
       if (!settings.shake) shake = Math.max(shake, 0.3);
     } else if (ev.type === 'won') {
@@ -233,10 +237,15 @@ function syncHud() {
   if (!run) return;
   const round = ROUNDS[roundIdx];
   $('hud-title').textContent = `Round ${ROMAN[roundIdx]} — ${round.name}`;
+  const gustIn = round.rules.wind && round.gustEvery > 0
+    ? round.gustEvery - (run.turns % round.gustEvery) : null;
   $('hud-turns').textContent =
-    `${run.turns} turns · par ${round.par} · dawn at ${round.dawn}`;
+    `${run.turns} turns · par ${round.par} · dawn at ${round.dawn}` +
+    (gustIn !== null ? ` · gust in ${gustIn}${gustIn <= 2 ? '!' : ''}` : '');
+  const cap = effectiveCap(round);
   $('hud-oil').textContent =
-    '◆'.repeat(run.oil) + '◇'.repeat(Math.max(0, round.oilCap - run.oil));
+    '◆'.repeat(run.oil) + '◇'.repeat(Math.max(0, cap - run.oil)) +
+    (round.rules.shortCan ? ' ⊘' : '');
   $('hud-lamps').textContent = `lamps lit ${litCount(run)} / ${run.lit.length}`;
   $('hud-lamp-pips').textContent =
     run.lit.map((v) => (v ? '✦' : '✧')).join('');
@@ -245,7 +254,7 @@ function syncHud() {
   $('hud-chips').innerHTML = chipsHtml(round);
   const hint = $('hint');
   hint.textContent = round.hint;
-  hint.hidden = run.turns > 6;
+  hint.hidden = run.turns > (round.n >= 7 ? 14 : 6);
 }
 function unlocked(idx) {
   return unlockAll || idx === 0 || !!ranks[ROUNDS[idx].n] ||
@@ -263,12 +272,12 @@ function renderMenu() {
     b.innerHTML = `${seal}<div class="card-round">Round ${ROMAN[i]}</div>
       <div class="card-name">${round.name}</div>
       <div class="card-meta">${unlocked(i)
-        ? `${(round.map.join('').match(/[LES]/g) || []).length} lamps · can of ${round.oilCap}<br>par ${round.par} · dawn at ${round.dawn}`
+        ? `${(round.map.join('').match(/[LES]/g) || []).length} lamps · can of ${effectiveCap(round)}${round.rules.shortCan ? ' (short)' : ''}<br>par ${round.par} · dawn at ${round.dawn}`
         : 'the lane is dark<br>walk the round before'}</div>`;
     b.addEventListener('click', () => { ensureAudio(); startRound(i); });
     cards.appendChild(b);
   });
-  $('menu-chips').innerHTML = chipsHtml(ROUNDS[0]);
+  $('menu-chips').innerHTML = chipsHtml({ rules: { wind: true, soot: true, shortCan: true } });
   const done = Object.keys(ranks).length;
   $('menu-foot').textContent = done
     ? `${done} round${done > 1 ? 's' : ''} glowing. The parish thanks the watch.`
@@ -546,9 +555,18 @@ function drawLamp(r, g, lamp, i, t) {
   ctx.closePath();
   const sooty = lamp.sooty && !r.trimmed[i];
   ctx.fillStyle = lit ? `rgba(255,${Math.round(196 * flick)},107,0.96)`
-    : sooty ? '#3a3a42' : '#54648c';
+    : sooty ? '#23222b' : '#54648c';
   ctx.fill();
   ctx.strokeStyle = '#10131f'; ctx.lineWidth = 2.2; ctx.stroke();
+  if (sooty && !lit) { // soot streaks down the glass
+    ctx.strokeStyle = 'rgba(8,8,12,0.85)'; ctx.lineWidth = Math.max(2, tile * 0.035);
+    for (const off of [-0.45, 0, 0.45]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + hw * off, headY - hh * 0.42);
+      ctx.lineTo(cx + hw * off * 1.25, headY + hh * 0.44);
+      ctx.stroke();
+    }
+  }
   if (lit) { // flame heart
     ctx.fillStyle = '#fff3cf';
     ctx.beginPath();
@@ -562,14 +580,18 @@ function drawLamp(r, g, lamp, i, t) {
   ctx.lineTo(cx + hw * 1.25, headY - hh * 0.5);
   ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.arc(cx, headY - hh * 1.02, tile * 0.035, 0, Math.PI * 2); ctx.fill();
-  if (lamp.exposed) { // wind ribbon on the post
+  if (lamp.exposed) { // wind ribbon pennant on the post
     const wave = Math.sin(t * 6 + i) * tile * 0.05;
-    ctx.strokeStyle = '#b8c7e8'; ctx.lineWidth = 2.4;
+    const ry = py + tile * 0.38;
+    ctx.fillStyle = '#dbe7ff';
     ctx.beginPath();
-    ctx.moveTo(cx, py + tile * 0.40);
-    ctx.quadraticCurveTo(cx + tile * 0.22, py + tile * 0.36 + wave,
-      cx + tile * 0.34, py + tile * 0.42 + wave * 1.6);
-    ctx.stroke();
+    ctx.moveTo(cx, ry - tile * 0.055);
+    ctx.quadraticCurveTo(cx + tile * 0.24, ry - tile * 0.09 + wave,
+      cx + tile * 0.40, ry + wave * 1.6);
+    ctx.quadraticCurveTo(cx + tile * 0.24, ry + tile * 0.03 + wave,
+      cx, ry + tile * 0.055);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,90,140,0.8)'; ctx.lineWidth = 1.2; ctx.stroke();
   }
 }
 
@@ -803,6 +825,9 @@ window.__lamplighter = {
       lit: run ? litCount(run) : 0,
       total: run ? run.lit.length : 0,
       status: run ? run.status : 'menu',
+      rules: { ...round.rules },
+      gustIn: round.rules.wind && round.gustEvery > 0 && run
+        ? round.gustEvery - (run.turns % round.gustEvery) : null,
       rank: run ? run.rank : null,
       pos: run ? { ...run.pos } : null,
     };

@@ -1,16 +1,17 @@
-// The Lamplighter's Round v0.3.0 — pure deterministic sim.
+// The Lamplighter's Round v0.4.0 — pure deterministic sim.
 // Walk the dusk streets, light every lamp from your oil can,
 // and be home at the oil store before dawn. No DOM, no
 // randomness: movement, lighting, oil, denials and ranks are
 // pure functions of the round definition and the action list.
 //
-// Depth systems are defined and bound here from M1 but sealed
-// in the shipped rounds (rules flags false): wind gusts that
-// blow out exposed lamps, sooty wicks that must be trimmed
-// before they will light, and a short oil can that forces
-// refill trips. They unseal one at a time in later rounds.
+// Depth systems, defined and bound here from M1, unsealed in
+// M4: wind gusts blow out exposed (ribboned) lamps on a
+// schedule from VII, sooty wicks must be trimmed before they
+// will light from VIII, and the short can holds one measure
+// less from IX. X-XII combine them; I-VI stay plain so each
+// system is taught at first contact, one at a time.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 // Map legend: # house wall / hedge, . cobbled street,
 // D oil store (start, refill, home), L lamp, E exposed lamp
@@ -108,15 +109,14 @@ export const ROUNDS = [
     ],
   },
   {
-    // M3: VII–XII laid out with the depth systems still sealed.
-    // Every par below is solver-verified under the round's M4
-    // unsealed rules too (see tests/bot.js): VII unsealed par 55,
-    // VIII 59, IX 72, X 62, XI 87, XII 76. Dawn is set tight for
-    // sealed play; M4 extends dawn where unsealing lengthens the
-    // round (IX 78, X 69, XI 94, XII 83).
+    // M4: VII-XII unsealed, one system taught at a time then
+    // combined. Solver pars under the live rules: VII 55,
+    // VIII 59, IX 72, X 62, XI 87, XII 76; dawns set from
+    // those pars. Ablation (all sealed) is strictly easier on
+    // every one — see tests/bot.js.
     n: 7, name: 'Gale Green', oilCap: 3, dawn: 62,
-    hint: 'Ribboned lamps stand in the wind lane to the east — the parish swears gusts will matter before winter. Tonight: seven lamps, three measures, plan the refills.',
-    rules: { wind: false, soot: false, shortCan: false },
+    hint: 'The wind is up: every 14 turns a gust blows out the ribboned lamps. Light the sheltered lanes first and the ribboned ones after a gust has passed — the job sheet counts the gust down, and . waits.',
+    rules: { wind: true, soot: false, shortCan: false },
     gustEvery: 14,
     map: [
       '###############',
@@ -132,8 +132,8 @@ export const ROUNDS = [
   },
   {
     n: 8, name: 'Chimney Court', oilCap: 3, dawn: 65,
-    hint: 'Three lamps wear sooty glass. Trimming talk aside, Chimney Court is walked in the right order or not at all.',
-    rules: { wind: false, soot: false, shortCan: false },
+    hint: 'Three lamps wear sooty glass and will not light untrimmed. Stand at one and press T — a turn to trim, and it lights on the same visit if the can has oil.',
+    rules: { wind: false, soot: true, shortCan: false },
     gustEvery: 0,
     map: [
       '###############',
@@ -148,9 +148,9 @@ export const ROUNDS = [
     ],
   },
   {
-    n: 9, name: 'Measure Lane', oilCap: 3, dawn: 64,
-    hint: 'Measure Lane, and the measure is the puzzle: six lamps against a can of three, with dawn close behind.',
-    rules: { wind: false, soot: false, shortCan: false },
+    n: 9, name: 'Measure Lane', oilCap: 3, dawn: 78,
+    hint: 'The short can: it holds two measures now, not three — the crossed pip on the job sheet. Six lamps means the refill trips ARE the round; plan them before you spend.',
+    rules: { wind: false, soot: false, shortCan: true },
     gustEvery: 0,
     map: [
       '###############',
@@ -158,16 +158,16 @@ export const ROUNDS = [
       '#.####.####.#.#',
       '#..L.#...L#...#',
       '#.##.#.##.###.#',
-      '#..#......#..L#',
-      '#.L#.####.#.#.#',
+      '#..#.L....#..L#',
+      '#..#.####.#.#.#',
       '#........L....#',
       '###############',
     ],
   },
   {
-    n: 10, name: "St Swithun's Ring", oilCap: 3, dawn: 64,
-    hint: "The ring round St Swithun's: ribbons in the wind lane, soot on the glass, and every lane a decision about where the oil belongs.",
-    rules: { wind: false, soot: false, shortCan: false },
+    n: 10, name: "St Swithun's Ring", oilCap: 3, dawn: 69,
+    hint: "Wind and soot together round the ring: gusts every 16 turns take the ribboned lamps, and sooty glass wants the trim first. Order is everything.",
+    rules: { wind: true, soot: true, shortCan: false },
     gustEvery: 16,
     map: [
       '###############',
@@ -182,9 +182,9 @@ export const ROUNDS = [
     ],
   },
   {
-    n: 11, name: 'Soot Lane', oilCap: 3, dawn: 81,
-    hint: 'Soot Lane is the long walk — seven lamps, three of them sooty, and no shortcut home.',
-    rules: { wind: false, soot: false, shortCan: false },
+    n: 11, name: 'Soot Lane', oilCap: 3, dawn: 94,
+    hint: 'Soot and the short can on the long walk: three wicks to trim, two measures at a time, and no shortcut home. Spend the can where the walk is longest.',
+    rules: { wind: false, soot: true, shortCan: true },
     gustEvery: 0,
     map: [
       '###############',
@@ -199,9 +199,9 @@ export const ROUNDS = [
     ],
   },
   {
-    n: 12, name: "The Lamplighter's Crown", oilCap: 3, dawn: 69,
-    hint: 'The Crown: every lane of the parish in one round. Ribbons, soot, and a can that never quite stretches — walk it like you mean it.',
-    rules: { wind: false, soot: false, shortCan: false },
+    n: 12, name: "The Lamplighter's Crown", oilCap: 3, dawn: 83,
+    hint: 'The Crown: wind, soot and the short can in one round. Gusts every 16 turns, wicks to trim, two measures at a time — walk it like you mean it.',
+    rules: { wind: true, soot: true, shortCan: true },
     gustEvery: 16,
     map: [
       '###############',
@@ -237,7 +237,7 @@ export function parseRound(round) {
   };
 }
 
-// The short can (sealed in M1 rounds): the can's measure is
+// The short can (live from IX): the can's measure is
 // one less than the round's nominal capacity, so refill trips
 // come oftener and route order bites harder.
 export function effectiveCap(round) {
@@ -266,8 +266,9 @@ function lampAt(run, x, y) {
 }
 
 function finishTurn(run, events) {
-  // Wind (sealed in M1 rounds): a gust every gustEvery turns
-  // blows out every lit exposed lamp.
+  // Wind (live from VII): a gust every gustEvery turns blows
+  // out every lit exposed lamp. The event fires even when it
+  // takes nothing, so the schedule is legible in play.
   const { round } = run;
   if (round.rules.wind && round.gustEvery > 0 &&
       run.turns > 0 && run.turns % round.gustEvery === 0) {
@@ -275,7 +276,7 @@ function finishTurn(run, events) {
     run.parsed.lamps.forEach((l, i) => {
       if (l.exposed && run.lit[i]) { run.lit[i] = false; out++; }
     });
-    if (out) events.push({ type: 'gust', count: out });
+    events.push({ type: 'gust', count: out });
   }
   if (litCount(run) === run.lit.length &&
       run.pos.x === run.parsed.start.x &&
@@ -336,6 +337,9 @@ export function applyAction(run, action) {
     const li = lampAt(run, run.pos.x, run.pos.y);
     if (li < 0) {
       return { ok: false, denial: 'No lamp here to trim — stand at a lamp first.', events };
+    }
+    if (!round.rules.soot) {
+      return { ok: false, denial: 'No soot binds tonight — that wick wants no trimming.', events };
     }
     if (run.trimmed[li]) {
       return { ok: false, denial: 'That wick is already trimmed clean.', events };
@@ -437,9 +441,9 @@ export function solve(round, rulesOverride = null) {
         { type: 'move', dx, dy });
       if (won) return won;
     }
-    // Trim: only meaningful standing at an untrimmed sooty lamp.
+    // Trim: only where soot binds, standing at an untrimmed lamp.
     const li = lampAtPos[pos];
-    if (li >= 0 && !(trim & (1 << li))) {
+    if (r.rules.soot && li >= 0 && !(trim & (1 << li))) {
       let nmask = mask, noil = oil;
       if (!(mask & (1 << li)) && noil > 0) { nmask |= (1 << li); noil--; }
       const won = tryState(pos, nmask, trim | (1 << li), noil,
