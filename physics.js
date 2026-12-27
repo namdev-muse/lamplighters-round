@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.4.0 — pure deterministic sim.
+// The Lamplighter's Round v0.5.0 — pure deterministic sim.
 // Walk the dusk streets, light every lamp from your oil can,
 // and be home at the oil store before dawn. No DOM, no
 // randomness: movement, lighting, oil, denials and ranks are
@@ -11,7 +11,7 @@
 // less from IX. X-XII combine them; I-VI stay plain so each
 // system is taught at first contact, one at a time.
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 // Map legend: # house wall / hedge, . cobbled street,
 // D oil store (start, refill, home), L lamp, E exposed lamp

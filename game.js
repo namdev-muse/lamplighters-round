@@ -1,8 +1,8 @@
-// The Lamplighter's Round v0.4.0 — a dusk parish in Canvas 2D.
+// The Lamplighter's Round v0.5.0 — a dusk parish in Canvas 2D.
 // Enamel street signs, cobbled lanes, brick house fronts and a
 // lamplighter with pole and oil can, all drawn for this game.
 // The sim lives in physics.js; this file is scene, sound, input.
-import { VERSION, ROUNDS, newRun, applyAction, litCount, effectiveCap } from './physics.js?v=0.4.0';
+import { VERSION, ROUNDS, newRun, applyAction, litCount, effectiveCap } from './physics.js?v=0.5.0';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -116,7 +116,7 @@ function startRound(idx) {
 function toMenu() {
   screen = 'menu'; paused = false;
   menuDemo = newRun(ROUNDS[0]);
-  menuDemo.lit = menuDemo.lit.map((_, i) => i !== 1);
+  menuDemo.lit = menuDemo.lit.map(() => true);
   menuDemo.pos = { x: 5, y: 3 };
   $('menu').hidden = false;
   $('settled').hidden = true;
@@ -184,10 +184,22 @@ function act(action) {
       sfx.dry();
     } else if (ev.type === 'refill') {
       floater(cx(run.pos.x), cy(run.pos.y) - g.tile * 0.6, 'can filled', '#ffd98a');
+      burst(cx(run.pos.x), cy(run.pos.y) - g.tile * 0.25, 10, '#ffd98a');
       sfx.refill();
     } else if (ev.type === 'trimmed') {
       toast('Wick trimmed clean.', 1800); sfx.trim();
+      burst(cx(run.pos.x), cy(run.pos.y) - g.tile * 0.45, 8, '#dbe7ff');
     } else if (ev.type === 'gust') {
+      // wind streaks raking east across the parish
+      for (let k = 0; k < 26; k++) {
+        particles.push({
+          x: g.x0 - 30 + Math.random() * g.bw * 0.5,
+          y: g.y0 + Math.random() * g.bh,
+          vx: 340 + Math.random() * 260, vy: (Math.random() - 0.5) * 36,
+          t: 0, life: 0.7 + Math.random() * 0.5,
+          color: 'rgba(219,231,255,0.8)', r: 1.6, streak: true,
+        });
+      }
       toast(ev.count
         ? `A gust off the green — ${ev.count} ribboned lamp${ev.count > 1 ? 's' : ''} blown out!`
         : 'A gust off the green — no ribboned lamp was lit to lose.');
@@ -239,6 +251,7 @@ function syncHud() {
   $('hud-title').textContent = `Round ${ROMAN[roundIdx]} — ${round.name}`;
   const gustIn = round.rules.wind && round.gustEvery > 0
     ? round.gustEvery - (run.turns % round.gustEvery) : null;
+  $('hud-turns').classList.toggle('gust-soon', gustIn !== null && gustIn <= 2);
   $('hud-turns').textContent =
     `${run.turns} turns · par ${round.par} · dawn at ${round.dawn}` +
     (gustIn !== null ? ` · gust in ${gustIn}${gustIn <= 2 ? '!' : ''}` : '');
@@ -296,66 +309,120 @@ function rr(x, y, w, h, r) {
   ctx.closePath();
 }
 
+let skyCache = null, vigCache = null;
 function drawSky(t, dawnFrac) {
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#1d2749');
-  sky.addColorStop(0.45, '#33406e');
-  sky.addColorStop(0.78, '#6b4d6e');
-  sky.addColorStop(1, '#9a6758');
-  ctx.fillStyle = sky;
+  if (!skyCache || skyCache.h !== H) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#1a2347');
+    sky.addColorStop(0.42, '#31406e');
+    sky.addColorStop(0.74, '#6e4f6e');
+    sky.addColorStop(1, '#a06a55');
+    skyCache = { h: H, sky };
+  }
+  ctx.fillStyle = skyCache.sky;
   ctx.fillRect(0, 0, W, H);
   // stars fade as dawn comes
   ctx.fillStyle = '#f3e9d2';
-  for (let i = 0; i < 90; i++) {
-    const sx = hash(i, 7) * W, sy = hash(i, 13) * H * 0.42;
+  for (let i = 0; i < 110; i++) {
+    const sx = hash(i, 7) * W, sy = hash(i, 13) * H * 0.40;
     const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.7 + i * 1.7));
-    ctx.globalAlpha = (1 - dawnFrac) * 0.75 * tw;
+    ctx.globalAlpha = (1 - dawnFrac) * 0.8 * tw;
     ctx.fillRect(sx, sy, hash(i, 3) > 0.85 ? 2.4 : 1.4, 1.4);
   }
   ctx.globalAlpha = 1;
-  // moon with halo
+  // moon with halo + earthshine rim
   const mx = W * 0.86, my = H * 0.13;
-  const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 90);
-  halo.addColorStop(0, 'rgba(243,233,210,0.5)');
+  const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 110);
+  halo.addColorStop(0, 'rgba(243,233,210,0.55)');
   halo.addColorStop(1, 'rgba(243,233,210,0)');
   ctx.fillStyle = halo;
-  ctx.beginPath(); ctx.arc(mx, my, 90, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx, my, 110, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#f6ecd4';
   ctx.beginPath(); ctx.arc(mx, my, 27, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(190,175,145,0.55)';
   ctx.beginPath(); ctx.arc(mx - 9, my - 5, 5.5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(mx + 8, my + 9, 4, 0, Math.PI * 2); ctx.fill();
-  // distant rooftops + chimneys silhouette
-  ctx.fillStyle = '#232c52';
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.30);
-  let x = 0, i = 0;
-  while (x < W) {
-    const bw = 70 + hash(i, 21) * 110;
-    const bh = H * (0.20 + hash(i, 22) * 0.09);
-    ctx.lineTo(x, H * 0.30 - bh + H * 0.20);
-    ctx.lineTo(x + bw * 0.5, H * 0.30 - bh + H * 0.20 - 26 - hash(i, 23) * 20);
-    ctx.lineTo(x + bw, H * 0.30 - bh + H * 0.20);
-    x += bw; i++;
-  }
-  ctx.lineTo(W, H * 0.30); ctx.lineTo(W, H); ctx.lineTo(0, H);
-  ctx.closePath(); ctx.fill();
-  // lit windows in the far houses
-  for (let k = 0; k < 46; k++) {
-    const wx = hash(k, 31) * W, wy = H * 0.16 + hash(k, 32) * H * 0.13;
-    ctx.fillStyle = hash(k, 33) > 0.42
-      ? 'rgba(255,184,77,0.85)' : 'rgba(90,105,150,0.5)';
+  ctx.beginPath(); ctx.arc(mx + 3, my - 12, 3, 0, Math.PI * 2); ctx.fill();
+  // two rooftop layers: far indigo ridge, near dark ridge with
+  // chimneys, pots and drifting smoke — the parish behind the board
+  const ridge = (base, amp, color, salt, chimneys) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    let x = -20, i = 0;
+    const peaks = [];
+    while (x < W + 40) {
+      const bw = 64 + hash(i, salt) * 120;
+      const top = base - hash(i, salt + 1) * amp;
+      const peak = top - 22 - hash(i, salt + 2) * 26;
+      ctx.lineTo(x, top);
+      ctx.lineTo(x + bw * 0.5, peak);
+      ctx.lineTo(x + bw, top);
+      peaks.push({ x: x + bw * (0.3 + hash(i, salt + 3) * 0.4), y: peak + (top - peak) * 0.35, i });
+      x += bw; i++;
+    }
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    if (chimneys) {
+      for (const pk of peaks) {
+        if (hash(pk.i, salt + 4) < 0.45) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(pk.x, pk.y - 20, 11, 22);
+        ctx.fillRect(pk.x - 2, pk.y - 24, 15, 5);
+        // smoke wisps curling east
+        for (let k = 0; k < 3; k++) {
+          const ph = (t * 0.14 + hash(pk.i, salt + 5 + k)) % 1;
+          ctx.fillStyle = `rgba(200,205,225,${0.16 * (1 - ph)})`;
+          ctx.beginPath();
+          ctx.arc(pk.x + 6 + ph * 46, pk.y - 28 - ph * 30, 4 + ph * 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  };
+  ridge(H * 0.34, H * 0.10, '#2c3763', 21, false);
+  // lit windows in the far houses, warm and varied
+  for (let k = 0; k < 60; k++) {
+    const wx = hash(k, 31) * W, wy = H * 0.325 - hash(k, 32) * Math.min(H * 0.15, W * 0.11);
+    const litW = hash(k, 33) > 0.4;
+    ctx.fillStyle = litW
+      ? `rgba(255,${170 + Math.floor(hash(k, 34) * 50)},90,${0.55 + hash(k, 35) * 0.4})`
+      : 'rgba(96,112,158,0.45)';
     ctx.fillRect(wx, wy, 5, 7);
+    if (litW) {
+      ctx.fillStyle = 'rgba(255,180,90,0.10)';
+      ctx.beginPath(); ctx.arc(wx + 2.5, wy + 3.5, 9, 0, Math.PI * 2); ctx.fill();
+    }
   }
-  // church spire, left of the moon
-  ctx.fillStyle = '#161d3a';
-  const sx = W * 0.70;
-  ctx.fillRect(sx, H * 0.16, 34, H * 0.16);
+  ridge(H * 0.42, H * 0.09, '#171f3e', 41, true);
+  // church spire, left of the moon; height capped so portrait
+  // screens keep a spire, not a needle
+  ctx.fillStyle = '#10162e';
+  const sx = W * 0.70, spireH = Math.min(H * 0.20, W * 0.16);
+  const towerTop = H * 0.42 - spireH * 0.45;
+  ctx.fillRect(sx, towerTop, 36, H * 0.42 - towerTop);
   ctx.beginPath();
-  ctx.moveTo(sx - 5, H * 0.16); ctx.lineTo(sx + 17, H * 0.045);
-  ctx.lineTo(sx + 39, H * 0.16); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,201,110,0.95)';
-  ctx.fillRect(sx + 12, H * 0.20, 10, 18);
+  ctx.moveTo(sx - 6, towerTop); ctx.lineTo(sx + 18, towerTop - spireH * 0.55);
+  ctx.lineTo(sx + 42, towerTop); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#10162e'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(sx + 18, towerTop - spireH * 0.55 - 12);
+  ctx.lineTo(sx + 18, towerTop - spireH * 0.55);
+  ctx.moveTo(sx + 12, towerTop - spireH * 0.55 - 8);
+  ctx.lineTo(sx + 24, towerTop - spireH * 0.55 - 8);
+  ctx.stroke();
+  const clockGlow = ctx.createRadialGradient(sx + 18, towerTop + 26, 2, sx + 18, towerTop + 26, 26);
+  clockGlow.addColorStop(0, 'rgba(255,201,110,0.5)');
+  clockGlow.addColorStop(1, 'rgba(255,201,110,0)');
+  ctx.fillStyle = clockGlow;
+  ctx.beginPath(); ctx.arc(sx + 18, towerTop + 26, 26, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd98a';
+  ctx.beginPath(); ctx.arc(sx + 18, towerTop + 26, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5c4322'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(sx + 18, towerTop + 26, 9, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(sx + 18, towerTop + 26); ctx.lineTo(sx + 18, towerTop + 20);
+  ctx.moveTo(sx + 18, towerTop + 26); ctx.lineTo(sx + 23, towerTop + 29);
+  ctx.stroke();
 }
 
 function drawBoard(r, t) {
@@ -376,7 +443,7 @@ function drawBoard(r, t) {
       if (r.parsed.walls.has(x + ',' + y)) {
         drawHouse(px, py, tile, x, y, r);
       } else {
-        drawCobbles(px, py, tile, x, y);
+        drawCobbles(px, py, tile, x, y, r);
       }
     }
   }
@@ -384,48 +451,96 @@ function drawBoard(r, t) {
   drawDepot(r, g, t);
   r.parsed.lamps.forEach((lamp, i) => drawLamp(r, g, lamp, i, t));
   drawLamplighter(r, g, t);
+  // standing on a lamp's cobble must not swallow the lantern:
+  // its head is redrawn over the lamplighter's shoulder
+  r.parsed.lamps.forEach((lamp, i) => {
+    if (lamp.x === r.pos.x && lamp.y === r.pos.y) drawLampHead(r, g, lamp, i, t);
+  });
   return g;
 }
 
-function drawCobbles(px, py, tile, x, y) {
+function drawCobbles(px, py, tile, x, y, r) {
   const v = hash(x, y, 41);
   ctx.fillStyle = ['#39415f', '#353d5c', '#3d4566', '#333b58'][Math.floor(v * 4)];
   ctx.fillRect(px, py, tile, tile);
-  ctx.strokeStyle = 'rgba(16,20,38,0.65)';
+  ctx.strokeStyle = 'rgba(14,18,34,0.7)';
   ctx.lineWidth = 1.4;
   const rows = 3;
   for (let j = 0; j < rows; j++) {
     const off = (j % 2) * tile * 0.22 + hash(x, y, 50 + j) * 4;
     for (let k = -1; k < 3; k++) {
+      const sv = hash(x * 3 + k, y * 3 + j, 61);
       rr(px + off + k * tile * 0.44 + 2, py + j * tile / rows + 2,
         tile * 0.40, tile / rows - 4, tile * 0.09);
-      ctx.fillStyle = `rgba(255,235,200,${0.03 + hash(x + k, y + j, 61) * 0.05})`;
+      // each stone its own dusk: blue-grey, slate, a few warm
+      ctx.fillStyle = sv > 0.9
+        ? 'rgba(150,120,95,0.20)'
+        : `rgba(${120 + sv * 60},${140 + sv * 50},${200 - sv * 40},${0.05 + sv * 0.09})`;
       ctx.fill(); ctx.stroke();
+      if (sv > 0.82) { // worn highlight on the crown of the stone
+        ctx.fillStyle = 'rgba(240,230,205,0.10)';
+        ctx.beginPath();
+        ctx.ellipse(px + off + k * tile * 0.44 + tile * 0.22,
+          py + j * tile / rows + tile * 0.10, tile * 0.13, tile * 0.045, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  // moss creeping from the house walls
+  if (r && (r.parsed.walls.has(x + ',' + (y - 1)) || r.parsed.walls.has((x - 1) + ',' + y))) {
+    ctx.fillStyle = 'rgba(52,84,58,0.5)';
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.ellipse(px + hash(x, y, 66 + k) * tile,
+        py + (r.parsed.walls.has(x + ',' + (y - 1)) ? tile * 0.08 : hash(x, y, 70 + k) * tile),
+        tile * 0.09, tile * 0.045, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
   if (hash(x, y, 71) > 0.86) { // a puddle catching the sky
-    ctx.fillStyle = 'rgba(140,165,220,0.20)';
+    ctx.fillStyle = 'rgba(150,175,225,0.22)';
     ctx.beginPath();
     ctx.ellipse(px + tile * 0.5, py + tile * 0.68, tile * 0.30, tile * 0.11, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = 'rgba(243,233,210,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(px + tile * 0.42, py + tile * 0.65, tile * 0.10, tile * 0.03, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hash(x, y, 73) > 0.93) { // an iron drain grate
+    ctx.fillStyle = '#1c2138';
+    rr(px + tile * 0.30, py + tile * 0.62, tile * 0.40, tile * 0.20, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(160,175,215,0.5)'; ctx.lineWidth = 1.6;
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.moveTo(px + tile * (0.37 + k * 0.09), py + tile * 0.65);
+      ctx.lineTo(px + tile * (0.37 + k * 0.09), py + tile * 0.79);
+      ctx.stroke();
+    }
   }
 }
 
 function drawHouse(px, py, tile, x, y, r) {
   const v = hash(x, y, 81);
   const brick = ['#5c3a3c', '#65403a', '#55363e', '#5f3d33'][Math.floor(v * 4)];
-  ctx.fillStyle = brick;
+  const grad = ctx.createLinearGradient(px, py, px, py + tile);
+  grad.addColorStop(0, brick);
+  grad.addColorStop(1, '#3d272c');
+  ctx.fillStyle = grad;
   ctx.fillRect(px, py, tile, tile);
-  // brick courses
-  ctx.strokeStyle = 'rgba(30,16,18,0.4)';
+  // brick courses with per-brick tone
+  ctx.strokeStyle = 'rgba(28,15,17,0.45)';
   ctx.lineWidth = 1;
-  for (let j = 1; j < 5; j++) {
-    ctx.beginPath();
-    ctx.moveTo(px, py + j * tile / 5); ctx.lineTo(px + tile, py + j * tile / 5);
-    ctx.stroke();
-  }
   for (let j = 0; j < 5; j++) {
     const off = (j % 2) * tile * 0.25;
+    for (let k = -1; k < 3; k++) {
+      if (hash(x * 5 + k, y * 5 + j, 83) > 0.72) {
+        ctx.fillStyle = 'rgba(255,205,160,0.07)';
+        ctx.fillRect(px + off + k * tile * 0.5, py + j * tile / 5, tile * 0.5, tile / 5);
+      }
+    }
+    ctx.beginPath();
+    ctx.moveTo(px, py + (j + 1) * tile / 5); ctx.lineTo(px + tile, py + (j + 1) * tile / 5);
+    ctx.stroke();
     for (let k = 0; k < 3; k++) {
       ctx.beginPath();
       ctx.moveTo(px + off + k * tile * 0.5, py + j * tile / 5);
@@ -433,44 +548,111 @@ function drawHouse(px, py, tile, x, y, r) {
       ctx.stroke();
     }
   }
-  // slate cap where the wall meets street below
   const belowWall = r.parsed.walls.has(x + ',' + (y + 1));
-  if (!belowWall) {
-    ctx.fillStyle = '#232a47';
+  const aboveWall = r.parsed.walls.has(x + ',' + (y - 1));
+  if (!aboveWall) {
+    // slate roof crowning the block: ridge tiles + a chimney pot
+    // on some houses, so a wall cell never reads as walkable street
+    const roof = ctx.createLinearGradient(px, py - tile * 0.12, px, py + tile * 0.34);
+    roof.addColorStop(0, '#39466e');
+    roof.addColorStop(1, '#202947');
+    ctx.fillStyle = roof;
     ctx.beginPath();
-    ctx.moveTo(px - 2, py + tile * 0.16);
-    ctx.lineTo(px + tile * 0.5, py - tile * 0.10);
-    ctx.lineTo(px + tile + 2, py + tile * 0.16);
-    ctx.lineTo(px + tile + 2, py + tile * 0.30);
-    ctx.lineTo(px - 2, py + tile * 0.30);
+    ctx.moveTo(px - 3, py + tile * 0.34);
+    ctx.lineTo(px + tile * 0.5, py - tile * 0.13);
+    ctx.lineTo(px + tile + 3, py + tile * 0.34);
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(150,170,220,0.35)';
-    ctx.stroke();
+    ctx.strokeStyle = 'rgba(165,185,230,0.45)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(12,16,32,0.55)'; ctx.lineWidth = 1.1;
+    for (let k = 1; k < 4; k++) { // slate rows down each slope
+      const f = k / 4;
+      ctx.beginPath();
+      ctx.moveTo(px - 3 + (tile * 0.5 + 3) * f, py + tile * 0.34 - tile * 0.47 * f);
+      ctx.lineTo(px + tile + 3 - (tile * 0.5 + 3) * f, py + tile * 0.34 - tile * 0.47 * f);
+      ctx.stroke();
+    }
+    if (hash(x, y, 85) > 0.55) { // chimney stack with pots
+      const cxp = px + tile * (0.24 + hash(x, y, 86) * 0.5);
+      ctx.fillStyle = '#4a2f30';
+      ctx.fillRect(cxp, py - tile * 0.30, tile * 0.20, tile * 0.30);
+      ctx.fillStyle = '#8a5a44';
+      ctx.fillRect(cxp + tile * 0.02, py - tile * 0.38, tile * 0.06, tile * 0.09);
+      ctx.fillRect(cxp + tile * 0.12, py - tile * 0.38, tile * 0.06, tile * 0.09);
+    }
   }
-  // a window, sometimes lamplit, with cross frame
-  if (hash(x, y, 91) > 0.34) {
+  if (!belowWall) {
+    // cast shadow + stone step where the house meets the lane
+    ctx.fillStyle = 'rgba(8,10,22,0.42)';
+    ctx.fillRect(px, py + tile - 3, tile, 3);
+    ctx.fillStyle = 'rgba(190,175,150,0.35)';
+    ctx.fillRect(px, py + tile - 6, tile, 3);
+  }
+  // a door on some ground-floor fronts, a window on others
+  const roll = hash(x, y, 91);
+  if (!belowWall && roll > 0.78) {
+    const dw = tile * 0.34, dh = tile * 0.62;
+    const dx = px + (tile - dw) / 2, dy = py + tile - dh;
+    ctx.fillStyle = '#241a12';
+    rr(dx - 3, dy - 3, dw + 6, dh + 3, 4); ctx.fill();
+    ctx.fillStyle = ['#274036', '#5c2320', '#24365e'][Math.floor(hash(x, y, 94) * 3)];
+    rr(dx, dy, dw, dh, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.4;
+    rr(dx + 3, dy + 4, dw - 6, dh * 0.42, 2); ctx.stroke();
+    rr(dx + 3, dy + dh * 0.52, dw - 6, dh * 0.40, 2); ctx.stroke();
+    ctx.fillStyle = '#c9973f';
+    ctx.beginPath(); ctx.arc(dx + dw - 5, dy + dh * 0.52, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,196,107,0.9)'; // fanlight over the door
+    ctx.fillRect(dx + 2, dy - 8, dw - 4, 5);
+  } else if (roll > 0.30) {
     const ww = tile * 0.30, wh = tile * 0.40;
-    const wx = px + (tile - ww) / 2, wy = py + tile * 0.38;
+    const wx = px + (tile - ww) / 2, wy = py + tile * 0.40;
+    const litW = hash(x, y, 92) > 0.45;
+    if (litW) { // lamplight spilling down the brick
+      const spill = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 2, wx + ww / 2, wy + wh / 2, tile * 0.62);
+      spill.addColorStop(0, 'rgba(255,180,90,0.28)');
+      spill.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = spill;
+      ctx.beginPath(); ctx.arc(wx + ww / 2, wy + wh / 2, tile * 0.62, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#e6dcc4'; // stone lintel + sill
+    ctx.fillRect(wx - 4, wy - 6, ww + 8, 4);
+    ctx.fillRect(wx - 4, wy + wh + 2, ww + 8, 4);
     ctx.fillStyle = '#2c2118';
     ctx.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
-    ctx.fillStyle = hash(x, y, 92) > 0.45 ? '#ffc46b' : '#2e3a5e';
+    if (litW) {
+      const wg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      wg.addColorStop(0, '#ffd98a'); wg.addColorStop(1, '#e8963f');
+      ctx.fillStyle = wg;
+    } else ctx.fillStyle = '#2e3a5e';
     ctx.fillRect(wx, wy, ww, wh);
+    if (litW && hash(x, y, 95) > 0.5) { // curtain silhouette
+      ctx.fillStyle = 'rgba(120,60,40,0.55)';
+      ctx.fillRect(wx, wy, ww * 0.34, wh);
+      ctx.fillRect(wx + ww * 0.66, wy, ww * 0.34, wh);
+    }
     ctx.strokeStyle = 'rgba(44,33,24,0.9)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
     ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2);
     ctx.stroke();
-  } else if (hash(x, y, 93) > 0.6) {
-    // hedge blob in front of a blank wall
-    ctx.fillStyle = '#24382c';
+  } else if (hash(x, y, 93) > 0.55) {
+    // hedge blob in front of a blank wall, berries and all
+    ctx.fillStyle = '#22382b';
     ctx.beginPath();
-    ctx.ellipse(px + tile * 0.5, py + tile * 0.86, tile * 0.42, tile * 0.20, 0, 0, Math.PI * 2);
+    ctx.ellipse(px + tile * 0.5, py + tile * 0.86, tile * 0.44, tile * 0.21, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#2f4a38';
+    ctx.fillStyle = '#2f4f39';
     ctx.beginPath();
-    ctx.ellipse(px + tile * 0.38, py + tile * 0.78, tile * 0.26, tile * 0.15, 0, 0, Math.PI * 2);
+    ctx.ellipse(px + tile * 0.36, py + tile * 0.77, tile * 0.27, tile * 0.16, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#a83a32';
+    for (let k = 0; k < 5; k++) {
+      ctx.beginPath();
+      ctx.arc(px + tile * (0.2 + hash(x, y, 96 + k) * 0.6),
+        py + tile * (0.72 + hash(x, y, 101 + k) * 0.2), 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
@@ -519,34 +701,90 @@ function drawLamp(r, g, lamp, i, t) {
   const lit = r.lit[i];
   const flick = lit && !settings.flash
     ? 0.90 + 0.10 * Math.sin(t * 11 + i * 2.4) * Math.sin(t * 5.3 + i) : 1;
+  // brass medallion set in the cobbles: this tile is the lamp's —
+  // step here to light it. The footprint reads at a glance.
+  ctx.strokeStyle = lit ? 'rgba(255,196,107,0.85)' : 'rgba(201,151,63,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, py + tile * 0.80, tile * 0.40, tile * 0.16, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = lit ? 'rgba(255,196,107,0.4)' : 'rgba(201,151,63,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(cx, py + tile * 0.80, tile * 0.30, tile * 0.115, 0, 0, Math.PI * 2);
+  ctx.stroke();
   if (lit) {
-    const R = tile * 1.55 * flick;
+    const R = tile * 1.7 * flick;
     const glow = ctx.createRadialGradient(cx, headY, 4, cx, headY, R);
-    glow.addColorStop(0, 'rgba(255,196,107,0.55)');
-    glow.addColorStop(0.4, 'rgba(255,160,70,0.20)');
+    glow.addColorStop(0, 'rgba(255,196,107,0.58)');
+    glow.addColorStop(0.4, 'rgba(255,160,70,0.22)');
     glow.addColorStop(1, 'rgba(255,150,60,0)');
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(cx, headY, R, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,190,100,0.16)';
+    // cone of light falling to the cobbles + warm pool
+    const cone = ctx.createLinearGradient(cx, headY, cx, baseY);
+    cone.addColorStop(0, 'rgba(255,205,120,0.20)');
+    cone.addColorStop(1, 'rgba(255,205,120,0.02)');
+    ctx.fillStyle = cone;
     ctx.beginPath();
-    ctx.ellipse(cx, baseY - 2, tile * 0.52, tile * 0.15, 0, 0, Math.PI * 2);
+    ctx.moveTo(cx - tile * 0.16, headY + tile * 0.1);
+    ctx.lineTo(cx + tile * 0.16, headY + tile * 0.1);
+    ctx.lineTo(cx + tile * 0.52, baseY);
+    ctx.lineTo(cx - tile * 0.52, baseY);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,190,100,0.20)';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY - 2, tile * 0.56, tile * 0.17, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // post with ladder bar
-  ctx.strokeStyle = '#151927';
+  // post with ladder bar and collar rings
+  ctx.strokeStyle = '#131726';
   ctx.lineWidth = Math.max(3.5, tile * 0.07);
   ctx.beginPath(); ctx.moveTo(cx, baseY); ctx.lineTo(cx, headY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,205,240,0.35)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(cx - tile * 0.02, baseY); ctx.lineTo(cx - tile * 0.02, headY); ctx.stroke();
+  ctx.strokeStyle = '#131726';
   ctx.lineWidth = Math.max(2, tile * 0.04);
   ctx.beginPath();
-  ctx.moveTo(cx - tile * 0.16, py + tile * 0.52);
-  ctx.lineTo(cx + tile * 0.16, py + tile * 0.52);
+  ctx.moveTo(cx - tile * 0.17, py + tile * 0.54);
+  ctx.lineTo(cx + tile * 0.17, py + tile * 0.54);
   ctx.stroke();
-  ctx.fillStyle = '#151927';
+  ctx.fillStyle = '#c9973f';
+  ctx.fillRect(cx - tile * 0.045, py + tile * 0.44, tile * 0.09, tile * 0.035);
+  ctx.fillStyle = '#131726';
   ctx.beginPath();
-  ctx.ellipse(cx, baseY, tile * 0.15, tile * 0.055, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, baseY, tile * 0.16, tile * 0.06, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (lamp.exposed) { // wind ribbon pennant, big enough to read
+    const wave = Math.sin(t * 6.5 + i * 1.3) * tile * 0.06;
+    const ry = py + tile * 0.36;
+    for (const [len, dy, col] of [[0.58, 0, '#e8f0ff'], [0.44, 0.11, '#b9cdf2']]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(cx, ry + tile * dy - tile * 0.075);
+      ctx.quadraticCurveTo(cx + tile * len * 0.55, ry + tile * dy - tile * 0.13 + wave,
+        cx + tile * len, ry + tile * dy + wave * 1.7);
+      ctx.quadraticCurveTo(cx + tile * len * 0.55, ry + tile * dy + tile * 0.05 + wave,
+        cx, ry + tile * dy + tile * 0.075);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,90,140,0.85)'; ctx.lineWidth = 1.3; ctx.stroke();
+    }
+    ctx.fillStyle = '#8e2f26';
+    ctx.beginPath(); ctx.arc(cx, ry, tile * 0.045, 0, Math.PI * 2); ctx.fill();
+  }
+  drawLampHead(r, g, lamp, i, t);
+}
+
+function drawLampHead(r, g, lamp, i, t) {
+  const { tile, x0, y0 } = g;
+  const px = x0 + lamp.x * tile, py = y0 + lamp.y * tile;
+  const cx = px + tile * 0.5;
+  const headY = py + tile * 0.20;
+  const lit = r.lit[i];
+  const flick = lit && !settings.flash
+    ? 0.90 + 0.10 * Math.sin(t * 11 + i * 2.4) * Math.sin(t * 5.3 + i) : 1;
   // lantern head: tapered glass, cap, finial
-  const hw = tile * 0.21, hh = tile * 0.30;
+  const hw = tile * 0.22, hh = tile * 0.32;
   ctx.beginPath();
   ctx.moveTo(cx - hw, headY + hh * 0.5);
   ctx.lineTo(cx - hw * 0.72, headY - hh * 0.5);
@@ -554,45 +792,56 @@ function drawLamp(r, g, lamp, i, t) {
   ctx.lineTo(cx + hw, headY + hh * 0.5);
   ctx.closePath();
   const sooty = lamp.sooty && !r.trimmed[i];
-  ctx.fillStyle = lit ? `rgba(255,${Math.round(196 * flick)},107,0.96)`
-    : sooty ? '#23222b' : '#54648c';
+  if (lit) {
+    const gg = ctx.createLinearGradient(cx, headY - hh / 2, cx, headY + hh / 2);
+    gg.addColorStop(0, '#ffe2a0');
+    gg.addColorStop(1, `rgba(255,${Math.round(160 * flick)},60,0.98)`);
+    ctx.fillStyle = gg;
+  } else ctx.fillStyle = sooty ? '#1d1c26' : '#5a6c96';
   ctx.fill();
-  ctx.strokeStyle = '#10131f'; ctx.lineWidth = 2.2; ctx.stroke();
-  if (sooty && !lit) { // soot streaks down the glass
-    ctx.strokeStyle = 'rgba(8,8,12,0.85)'; ctx.lineWidth = Math.max(2, tile * 0.035);
-    for (const off of [-0.45, 0, 0.45]) {
+  ctx.strokeStyle = '#0e1120'; ctx.lineWidth = 2.4; ctx.stroke();
+  // glazing bars
+  ctx.strokeStyle = 'rgba(14,17,32,0.75)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx, headY - hh * 0.5); ctx.lineTo(cx, headY + hh * 0.5);
+  ctx.moveTo(cx - hw * 0.86, headY); ctx.lineTo(cx + hw * 0.86, headY);
+  ctx.stroke();
+  if (sooty && !lit) { // soot streaks + a dull brown bloom
+    ctx.fillStyle = 'rgba(70,50,30,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx, headY + hh * 0.18, hw * 0.8, hh * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(5,5,9,0.9)'; ctx.lineWidth = Math.max(2.4, tile * 0.045);
+    for (const off of [-0.5, -0.17, 0.17, 0.5]) {
       ctx.beginPath();
-      ctx.moveTo(cx + hw * off, headY - hh * 0.42);
-      ctx.lineTo(cx + hw * off * 1.25, headY + hh * 0.44);
+      ctx.moveTo(cx + hw * off, headY - hh * 0.44);
+      ctx.lineTo(cx + hw * off * 1.3, headY + hh * 0.46);
       ctx.stroke();
     }
   }
-  if (lit) { // flame heart
-    ctx.fillStyle = '#fff3cf';
+  if (lit) { // flame heart, breathing with the flicker
+    ctx.fillStyle = '#fff6d8';
     ctx.beginPath();
-    ctx.ellipse(cx, headY + hh * 0.08, hw * 0.34, hh * 0.30 * flick, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, headY + hh * 0.10, hw * 0.36, hh * 0.32 * flick, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,140,50,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(cx, headY + hh * 0.22, hw * 0.20, hh * 0.16 * flick, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#10131f';
+  ctx.fillStyle = '#0e1120';
   ctx.beginPath();
-  ctx.moveTo(cx - hw * 1.25, headY - hh * 0.5);
-  ctx.lineTo(cx, headY - hh * 0.95);
-  ctx.lineTo(cx + hw * 1.25, headY - hh * 0.5);
+  ctx.moveTo(cx - hw * 1.3, headY - hh * 0.5);
+  ctx.lineTo(cx, headY - hh * 0.98);
+  ctx.lineTo(cx + hw * 1.3, headY - hh * 0.5);
   ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.arc(cx, headY - hh * 1.02, tile * 0.035, 0, Math.PI * 2); ctx.fill();
-  if (lamp.exposed) { // wind ribbon pennant on the post
-    const wave = Math.sin(t * 6 + i) * tile * 0.05;
-    const ry = py + tile * 0.38;
-    ctx.fillStyle = '#dbe7ff';
-    ctx.beginPath();
-    ctx.moveTo(cx, ry - tile * 0.055);
-    ctx.quadraticCurveTo(cx + tile * 0.24, ry - tile * 0.09 + wave,
-      cx + tile * 0.40, ry + wave * 1.6);
-    ctx.quadraticCurveTo(cx + tile * 0.24, ry + tile * 0.03 + wave,
-      cx, ry + tile * 0.055);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(70,90,140,0.8)'; ctx.lineWidth = 1.2; ctx.stroke();
-  }
+  ctx.strokeStyle = 'rgba(190,205,240,0.4)'; ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(cx - hw * 1.3, headY - hh * 0.5);
+  ctx.lineTo(cx, headY - hh * 0.98);
+  ctx.stroke();
+  ctx.fillStyle = '#c9973f';
+  ctx.beginPath(); ctx.arc(cx, headY - hh * 1.06, tile * 0.04, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawLamplighter(r, g, t) {
@@ -656,9 +905,19 @@ function drawLamplighter(r, g, t) {
   // head, cap, scarf
   ctx.fillStyle = '#e8b98d';
   ctx.beginPath(); ctx.arc(1, -60, 8, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#8e2f26'; // scarf
+  ctx.fillStyle = '#8e2f26'; // scarf, tail fluttering in the dusk air
   rr(-6.5, -55.5, 15, 5, 2.4); ctx.fill();
-  ctx.fillRect(-8.5, -52, 5, 10);
+  const flutter = Math.sin(t * 5.2) * 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-8.5, -52);
+  ctx.quadraticCurveTo(-13 + flutter, -46, -11 + flutter * 1.6, -39);
+  ctx.lineTo(-6, -40.5);
+  ctx.quadraticCurveTo(-5.5, -46, -3.5, -52);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#f3e9d2'; ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-11 + flutter * 1.6, -39); ctx.lineTo(-6, -40.5);
+  ctx.stroke();
   ctx.fillStyle = '#232a47'; // peaked cap
   ctx.beginPath(); ctx.arc(1, -63.5, 8.4, Math.PI, 0); ctx.closePath(); ctx.fill();
   ctx.fillRect(1, -65, 12.5, 3);
@@ -672,10 +931,15 @@ function drawLamplighter(r, g, t) {
 function drawFx(dt) {
   particles = particles.filter((p) => (p.t += dt) < p.life);
   for (const p of particles) {
-    p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 26 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; if (!p.streak) p.vy -= 26 * dt;
     ctx.globalAlpha = 1 - p.t / p.life;
-    ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    if (p.streak) {
+      ctx.strokeStyle = p.color; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 34, p.y - p.vy * 0.06); ctx.stroke();
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
   floaters = floaters.filter((f) => (f.t += dt) < 1.25);
@@ -701,6 +965,16 @@ function frame(ts) {
     if (stepAnim.t > 0.18) stepAnim = null;
   }
   const active = screen === 'play' && run ? run : menuDemo;
+  // breath puffs in the cold dusk air
+  if (active && !paused && Math.random() < dt * 0.45) {
+    const g = boardGeom(active.parsed);
+    particles.push({
+      x: g.x0 + (active.pos.x + 0.5) * g.tile + facing * g.tile * 0.16,
+      y: g.y0 + (active.pos.y + 0.18) * g.tile,
+      vx: facing * 14, vy: -9, t: 0, life: 1.1,
+      color: 'rgba(230,235,250,0.5)', r: 2.6,
+    });
+  }
   const dawnFrac = active && screen === 'play'
     ? Math.min(1, active.turns / active.round.dawn) : 0.12;
   ctx.save();
@@ -721,11 +995,14 @@ function frame(ts) {
   }
   drawFx(dt);
   ctx.restore();
-  // vignette
-  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
-  vg.addColorStop(0, 'rgba(6,8,18,0)');
-  vg.addColorStop(1, 'rgba(6,8,18,0.5)');
-  ctx.fillStyle = vg;
+  // vignette (cached per viewport size)
+  if (!vigCache || vigCache.w !== W || vigCache.h !== H) {
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, 'rgba(6,8,18,0)');
+    vg.addColorStop(1, 'rgba(6,8,18,0.5)');
+    vigCache = { w: W, h: H, vg };
+  }
+  ctx.fillStyle = vigCache.vg;
   ctx.fillRect(0, 0, W, H);
   requestAnimationFrame(frame);
 }
@@ -837,7 +1114,7 @@ window.__lamplighter = {
 };
 
 menuDemo = newRun(ROUNDS[0]);
-menuDemo.lit = menuDemo.lit.map((_, i) => i !== 1);
+menuDemo.lit = menuDemo.lit.map(() => true);
 menuDemo.pos = { x: 5, y: 3 };
 renderMenu();
 if (params.has('level')) startRound(deepLevel - 1);
