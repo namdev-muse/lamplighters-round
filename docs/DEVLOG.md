@@ -1,5 +1,31 @@
 # Devlog — The Lamplighter's Round
 
+## v0.4.0 — M4: the depth systems unseal (2026-12-27)
+
+The ribbons and sooty glass finally mean something. Wind
+gusts bind on Gale Green (VII): every 14 turns a gust blows
+out the lit ribboned lamps, the job sheet counts the gust
+down, and waiting (.) is a real move — sheltered lanes
+first, ribboned lamps after a gust passes. Sooty wicks bind
+on Chimney Court (VIII): a sooty lamp will not light until
+trimmed (T, one turn, lights on the same visit if the can
+has oil), with a floater naming the trim at first contact.
+The short can binds on Measure Lane (IX): two measures
+instead of three, a crossed pip on the job sheet, refill
+trips as the round itself. Then they combine — wind and
+soot on St Swithun's Ring (X), soot and the short can on
+Soot Lane (XI, par 87), all three on The Lamplighter's
+Crown (XII). Pars under the live rules: 55 / 59 / 72 / 62 /
+87 / 76, dawns set from them; ablation with every system
+sealed solves strictly easier on all six, so the systems
+bind. One layout fix along the way: left-to-right walking
+won Measure Lane at par under the short can, so one lamp
+moved a lane north — par unchanged at 72, and now every
+one-strategy bot dawns there like everywhere else. Ribbons
+are pennants now, soot streaks the glass, and the menu
+chips show the three systems live with the round that
+teaches each.
+
 ## v0.3.0 — M3: the full twelve rounds (2026-12-27)
 
 The parish is whole: twelve rounds on the sign. Gale Green
