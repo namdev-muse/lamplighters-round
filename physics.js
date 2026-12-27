@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.2.1 — pure deterministic sim.
+// The Lamplighter's Round v0.3.0 — pure deterministic sim.
 // Walk the dusk streets, light every lamp from your oil can,
 // and be home at the oil store before dawn. No DOM, no
 // randomness: movement, lighting, oil, denials and ranks are
@@ -10,7 +10,7 @@
 // before they will light, and a short oil can that forces
 // refill trips. They unseal one at a time in later rounds.
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.3.0';
 
 // Map legend: # house wall / hedge, . cobbled street,
 // D oil store (start, refill, home), L lamp, E exposed lamp
@@ -104,6 +104,114 @@ export const ROUNDS = [
       '#L.....#...E..#',
       '#..##..#..##..#',
       '#......#.L...L#',
+      '###############',
+    ],
+  },
+  {
+    // M3: VII–XII laid out with the depth systems still sealed.
+    // Every par below is solver-verified under the round's M4
+    // unsealed rules too (see tests/bot.js): VII unsealed par 55,
+    // VIII 59, IX 72, X 62, XI 87, XII 76. Dawn is set tight for
+    // sealed play; M4 extends dawn where unsealing lengthens the
+    // round (IX 78, X 69, XI 94, XII 83).
+    n: 7, name: 'Gale Green', oilCap: 3, dawn: 62,
+    hint: 'Ribboned lamps stand in the wind lane to the east — the parish swears gusts will matter before winter. Tonight: seven lamps, three measures, plan the refills.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 14,
+    map: [
+      '###############',
+      '#....L#.......#',
+      '#.##..#.L##L#.#',
+      '#.L........#..#',
+      '#..##..D..#..E#',
+      '#.....#...##..#',
+      '#.##..#.......#',
+      '#.....#..E..E.#',
+      '###############',
+    ],
+  },
+  {
+    n: 8, name: 'Chimney Court', oilCap: 3, dawn: 65,
+    hint: 'Three lamps wear sooty glass. Trimming talk aside, Chimney Court is walked in the right order or not at all.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 0,
+    map: [
+      '###############',
+      '#D..L.#..S....#',
+      '#.###.#..###..#',
+      '#..........#L.#',
+      '#S###.#...#.#.#',
+      '#...L.#...#..S#',
+      '#..##.#.##.##.#',
+      '#.....#.......#',
+      '###############',
+    ],
+  },
+  {
+    n: 9, name: 'Measure Lane', oilCap: 3, dawn: 64,
+    hint: 'Measure Lane, and the measure is the puzzle: six lamps against a can of three, with dawn close behind.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 0,
+    map: [
+      '###############',
+      '#D..L.........#',
+      '#.####.####.#.#',
+      '#..L.#...L#...#',
+      '#.##.#.##.###.#',
+      '#..#......#..L#',
+      '#.L#.####.#.#.#',
+      '#........L....#',
+      '###############',
+    ],
+  },
+  {
+    n: 10, name: "St Swithun's Ring", oilCap: 3, dawn: 64,
+    hint: "The ring round St Swithun's: ribbons in the wind lane, soot on the glass, and every lane a decision about where the oil belongs.",
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 16,
+    map: [
+      '###############',
+      '#.......E..S..#',
+      '#.###E###.###.#',
+      '#.#.......#.#S#',
+      '#.#..#D#..#.#.#',
+      '#.#L....E.#.#.#',
+      '#.###.###.###L#',
+      '#..........L..#',
+      '###############',
+    ],
+  },
+  {
+    n: 11, name: 'Soot Lane', oilCap: 3, dawn: 81,
+    hint: 'Soot Lane is the long walk — seven lamps, three of them sooty, and no shortcut home.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 0,
+    map: [
+      '###############',
+      '#D..L.#....L..#',
+      '#.###.#..###..#',
+      '#.......L..#..#',
+      '#S###.#...#.#.#',
+      '#.....#S..#.L.#',
+      '#..##.#.##.##.#',
+      '#.S...#.......#',
+      '###############',
+    ],
+  },
+  {
+    n: 12, name: "The Lamplighter's Crown", oilCap: 3, dawn: 69,
+    hint: 'The Crown: every lane of the parish in one round. Ribbons, soot, and a can that never quite stretches — walk it like you mean it.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 16,
+    map: [
+      '###############',
+      '#..L..#.S.....#',
+      '#.##..#..##.#.#',
+      '#.L........#.E#',
+      '#..##..D..#...#',
+      '#.....#...##..#',
+      '#.##..#.L....E#',
+      '#L..S.#.......#',
       '###############',
     ],
   },
@@ -254,68 +362,93 @@ export function applyAction(run, action) {
 }
 
 // Exact solver (tests + par): BFS over pos / lit-mask /
-// trimmed-mask / oil / turn-phase for gusts. Returns the
-// shortest winning action list, or null.
+// trimmed-mask / oil / gust-phase, integer-encoded states with
+// direct transitions mirroring applyAction step for step (the
+// bot tests replay every solver path through the real sim, so
+// solver and game cannot drift apart). Returns the shortest
+// winning action list, or null. Fast enough to stamp every
+// round's par at page load.
 export function solve(round, rulesOverride = null) {
   const r = rulesOverride
     ? { ...round, rules: { ...round.rules, ...rulesOverride } }
     : round;
   const p = parseRound(r);
-  const lampIndex = new Map(p.lamps.map((l, i) => [l.x + ',' + l.y, i]));
-  const full = (1 << p.lamps.length) - 1;
-  const phase = (t) => (r.rules.wind && r.gustEvery > 0 ? t % r.gustEvery : 0);
-  const key = (s) => [s.x, s.y, s.mask, s.trim, s.oil, phase(s.turns)].join('|');
+  const L = p.lamps.length;
+  const full = (1 << L) - 1;
+  const cap = effectiveCap(r);
+  const wind = r.rules.wind && r.gustEvery > 0;
+  const phaseN = wind ? r.gustEvery : 1;
+  const exposedMask = p.lamps.reduce(
+    (m, l, i) => (l.exposed ? m | (1 << i) : m), 0);
+  const lampAtPos = new Int16Array(p.w * p.h).fill(-1);
+  p.lamps.forEach((l, i) => { lampAtPos[l.y * p.w + l.x] = i; });
+  const wallAt = new Uint8Array(p.w * p.h);
+  for (const k of p.walls) {
+    const [x, y] = k.split(',').map(Number);
+    wallAt[y * p.w + x] = 1;
+  }
+  const startPos = p.start.y * p.w + p.start.x;
   const initTrim = p.lamps.reduce(
     (m, l, i) => (l.sooty ? m : m | (1 << i)), 0);
-  const init = {
-    x: p.start.x, y: p.start.y, mask: 0, trim: initTrim,
-    oil: effectiveCap(r), turns: 0,
-  };
-  const seen = new Map([[key(init), null]]);
-  const queue = [init];
-  let qHead = 0;
-  const actions = [
-    { type: 'move', dx: 1, dy: 0 }, { type: 'move', dx: -1, dy: 0 },
-    { type: 'move', dx: 0, dy: 1 }, { type: 'move', dx: 0, dy: -1 },
-    { type: 'trim' }, { type: 'wait' },
-  ];
-  while (qHead < queue.length) {
-    const s = queue[qHead++];
-    if (s.mask === full && s.x === p.start.x && s.y === p.start.y &&
-        s.turns > 0) {
-      const line = [];
-      let cur = s;
-      while (seen.get(key(cur))) {
-        const { prev, action } = seen.get(key(cur));
-        line.push(action);
-        cur = prev;
+  const keyOf = (pos, mask, trim, oil, turns) =>
+    ((((pos * (full + 1) + mask) * (full + 1) + trim) * (cap + 1) + oil)
+      * phaseN + (wind ? turns % phaseN : 0));
+  // state: [pos, mask, trim, oil, turns]; parent/action parallel
+  const states = [[startPos, 0, initTrim, cap, 0]];
+  const parent = [-1];
+  const via = [null];
+  const seen = new Set([keyOf(startPos, 0, initTrim, cap, 0)]);
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let head = 0; head < states.length; head++) {
+    const [pos, mask, trim, oil, turns] = states[head];
+    if (turns >= r.dawn) continue;
+    const x = pos % p.w, y = (pos / p.w) | 0;
+    const nt = turns + 1;
+    const gust = wind && nt % r.gustEvery === 0;
+    const tryState = (npos, nmask, ntrim, noil, action) => {
+      if (gust) nmask &= ~exposedMask;
+      if (nmask === full && npos === startPos) {
+        const path = [action];
+        for (let i = head; parent[i] >= 0; i = parent[i]) path.push(via[i]);
+        return { par: nt, path: path.reverse() };
       }
-      return { par: s.turns, path: line.reverse() };
+      if (nt >= r.dawn) return null;
+      const k = keyOf(npos, nmask, ntrim, noil, nt);
+      if (seen.has(k)) return null;
+      seen.add(k);
+      states.push([npos, nmask, ntrim, noil, nt]);
+      parent.push(head);
+      via.push(action);
+      return null;
+    };
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= p.w || ny >= p.h) continue;
+      const npos = ny * p.w + nx;
+      if (wallAt[npos]) continue;
+      let nmask = mask, noil = oil;
+      if (npos === startPos) noil = cap;
+      const li = lampAtPos[npos];
+      if (li >= 0 && !(mask & (1 << li))) {
+        if (r.rules.soot && !(trim & (1 << li))) { /* sooty: stays dark */ }
+        else if (noil > 0) { nmask |= (1 << li); noil--; }
+      }
+      const won = tryState(npos, nmask, trim, noil,
+        { type: 'move', dx, dy });
+      if (won) return won;
     }
-    if (s.turns >= r.dawn) continue;
-    for (const a of actions) {
-      // Reuse the real sim for each step so solver and game
-      // can never drift apart.
-      const run = newRun(r);
-      run.pos = { x: s.x, y: s.y };
-      run.lit = p.lamps.map((_, i) => !!(s.mask & (1 << i)));
-      run.trimmed = p.lamps.map((_, i) => !!(s.trim & (1 << i)));
-      run.oil = s.oil;
-      run.turns = s.turns;
-      const res = applyAction(run, a);
-      if (!res.ok) continue;
-      const ns = {
-        x: run.pos.x, y: run.pos.y,
-        mask: run.lit.reduce((m, v, i) => (v ? m | (1 << i) : m), 0),
-        trim: run.trimmed.reduce((m, v, i) => (v ? m | (1 << i) : m), 0),
-        oil: run.oil, turns: run.turns,
-      };
-      if (run.status === 'dawned') continue;
-      const k = key(ns);
-      if (!seen.has(k)) {
-        seen.set(k, { prev: s, action: a });
-        queue.push(ns);
-      }
+    // Trim: only meaningful standing at an untrimmed sooty lamp.
+    const li = lampAtPos[pos];
+    if (li >= 0 && !(trim & (1 << li))) {
+      let nmask = mask, noil = oil;
+      if (!(mask & (1 << li)) && noil > 0) { nmask |= (1 << li); noil--; }
+      const won = tryState(pos, nmask, trim | (1 << li), noil,
+        { type: 'trim' });
+      if (won) return won;
+    }
+    if (wind) {
+      const won = tryState(pos, mask, trim, oil, { type: 'wait' });
+      if (won) return won;
     }
   }
   return null;

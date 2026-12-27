@@ -1,4 +1,4 @@
-/* The Lamplighter's Round v0.2.1 — enamel street-sign kit:
+/* The Lamplighter's Round v0.3.0 — enamel street-sign kit:
    deep indigo dusk, cream enamel, oxblood-red sign paint,
    brass fittings. Nothing here belongs in another game. */
 :root {
@@ -114,8 +114,8 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 #settled, #paused { background: rgba(10,14,28,.55); }
 [hidden] { display: none !important; }
 #menu-board {
-  width: min(820px, 94vw); max-height: 94vh; overflow-y: auto;
-  text-align: center; padding: 26px 38px 22px;
+  width: min(1020px, 96vw); max-height: 96vh; overflow-y: auto;
+  text-align: center; padding: 18px 34px 16px;
   background: linear-gradient(165deg, rgba(32,41,74,.96), rgba(19,26,50,.97));
   border: 3px solid var(--enamel);
   outline: 2px solid var(--sign-red); outline-offset: 5px;
@@ -124,21 +124,21 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 }
 .menu-kicker { letter-spacing: .4em; font-size: 11px; color: var(--brass); margin: 0; }
 #menu-board h1 {
-  margin: 8px 0 6px; font-size: clamp(34px, 5.4vw, 56px); line-height: 1.05;
+  margin: 6px 0 4px; font-size: clamp(30px, 4.2vw, 46px); line-height: 1.05;
   color: var(--enamel); text-shadow: 0 3px 0 var(--sign-red), 0 8px 22px rgba(0,0,0,.6);
 }
 #menu-board h1 span { color: var(--lamp); }
 .menu-blurb {
-  max-width: 620px; margin: 0 auto 16px; font-size: 16.5px;
-  line-height: 1.55; color: var(--enamel-dim);
+  max-width: 680px; margin: 0 auto 12px; font-size: 15.5px;
+  line-height: 1.5; color: var(--enamel-dim);
 }
-#btn-start { font-size: 18px; padding: 11px 30px; border-radius: 6px 6px 16px 16px; }
+#btn-start { font-size: 17px; padding: 9px 28px; border-radius: 6px 6px 16px 16px; }
 #menu-cards {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 12px; margin: 20px auto 4px; max-width: 760px;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 10px; margin: 16px auto 4px; max-width: 940px;
 }
 .sign-card {
-  position: relative; text-align: center; padding: 14px 10px 12px;
+  position: relative; text-align: center; padding: 10px 8px 9px;
   background: linear-gradient(180deg, #fdf6e0, var(--enamel) 60%, #e6d6ae);
   color: var(--ink); border: 2.5px solid var(--sign-red);
   border-radius: 5px 5px 14px 14px; cursor: pointer;
@@ -151,8 +151,8 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .sign-card .card-round {
   font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--sign-red);
 }
-.sign-card .card-name { font-size: 18px; font-weight: bold; margin: 3px 0; color: #2c2a3a; }
-.sign-card .card-meta { font-size: 12.5px; color: #5d5540; line-height: 1.45; }
+.sign-card .card-name { font-size: 16px; font-weight: bold; margin: 2px 0; color: #2c2a3a; }
+.sign-card .card-meta { font-size: 11.5px; color: #5d5540; line-height: 1.4; }
 .sign-card .card-seal {
   position: absolute; top: -11px; right: -8px; width: 34px; height: 34px;
   border-radius: 50%; display: flex; align-items: center; justify-content: center;
