@@ -1,5 +1,23 @@
 # Devlog — The Lamplighter's Round
 
+## v0.5.0 — M5: the parish at its best (2026-12-27)
+
+The PEAK pass. The street behind the board is now two rooftop
+ridges with chimney pots, drifting smoke and a clock-lit church
+spire; every lamp stands on a brass medallion set in the cobbles
+so its tile reads at a glance, and its lantern head stays visible
+over the lamplighter's shoulder when he stands on that tile.
+Wind ribbons are double-tailed and readable across the parish,
+sooty glass blooms brown under its streaks, houses wear slate
+roofs with ridge rows and chimney stacks so no wall cell reads
+as walkable street, doors and curtained windows spill lamplight
+down the brick, and the cobbles vary stone by stone — moss at
+the walls, iron drains, puddles holding the moon. Gusts rake
+visible wind streaks east; the lamplighter's scarf flutters and
+his breath puffs in the cold air. The menu board lets the live
+lit street show around it. Same twelve rounds, same pars — the
+round is unchanged, the parish glows harder.
+
 ## v0.4.0 — M4: the depth systems unseal (2026-12-27)
 
 The ribbons and sooty glass finally mean something. Wind
