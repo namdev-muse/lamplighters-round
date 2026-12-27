@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.4.0 — sim smoke tests: movement,
+// The Lamplighter's Round v0.5.0 — sim smoke tests: movement,
 // lighting, oil, denials, dawn, ranks, unsealed depth systems.
 import {
   VERSION, ROUNDS, parseRound, newRun, applyAction, litCount, solve,
@@ -11,7 +11,7 @@ function check(name, cond, extra) {
 }
 const mv = (dx, dy) => ({ type: 'move', dx, dy });
 
-check('version 0.4.0', VERSION === '0.4.0', VERSION);
+check('version 0.5.0', VERSION === '0.5.0', VERSION);
 check('twelve rounds shipped', ROUNDS.length === 12);
 for (const round of ROUNDS) {
   const p = parseRound(round);
