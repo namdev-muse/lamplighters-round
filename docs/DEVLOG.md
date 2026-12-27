@@ -1,5 +1,19 @@
 # Devlog — The Lamplighter's Round
 
+## v1.0.0 — release: home before dawn (2026-12-27)
+
+The round is complete: twelve solver-certified parishes, from
+Marrow Lane's first three lamps to The Lamplighter's Crown,
+where wind gusts, sooty wicks and the short can all bind at
+once. The can is always smaller than the parish, so the refill
+trip is the route; sheltered lamps go first, ribboned lamps
+after a gust, soot is trimmed on the visit, and dawn pales the
+sky with every step. Greedy, farthest-first and left-to-right
+walking dawn on the late rounds, random walks win 0/300
+everywhere — the parish rewards a planned round and a brass
+seal for walking it at par. Same playtested build as v0.5.0,
+released.
+
 ## v0.5.0 — M5: the parish at its best (2026-12-27)
 
 The PEAK pass. The street behind the board is now two rooftop
