@@ -1,5 +1,15 @@
 # Devlog — The Lamplighter's Round
 
+## v0.2.1 — sign fixes (2026-12-27)
+
+Live playtest of Millpond Walk and St Cuthbert's Close (both
+won at par, rank S, first attempt) spotted two sign defects:
+a round carrying a brass seal could still show locked if the
+round before it was unwalked, and the signs counted only
+plain lamps, under-reporting rounds with ribboned or sooty
+lamps. Both fixed; a sealed round is always open, and the
+signs count every lamp.
+
 ## v0.2.0 — M2: six rounds on the sign (2026-12-27)
 
 The parish grows to six rounds. Millpond Walk (IV) is the
