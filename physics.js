@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.1.0 — pure deterministic sim.
+// The Lamplighter's Round v0.2.0 — pure deterministic sim.
 // Walk the dusk streets, light every lamp from your oil can,
 // and be home at the oil store before dawn. No DOM, no
 // randomness: movement, lighting, oil, denials and ranks are
@@ -10,7 +10,7 @@
 // before they will light, and a short oil can that forces
 // refill trips. They unseal one at a time in later rounds.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // Map legend: # house wall / hedge, . cobbled street,
 // D oil store (start, refill, home), L lamp, E exposed lamp
@@ -60,7 +60,55 @@ export const ROUNDS = [
       '#############',
     ],
   },
+  {
+    n: 4, name: 'Millpond Walk', oilCap: 3, dawn: 54,
+    hint: 'A longer parish and time to breathe — but the can still holds three. Ribbons and sooty glass mark some lamps; the parish swears they will matter before winter.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 0,
+    map: [
+      '#############',
+      '#D....#....E#',
+      '#.##..#..##.#',
+      '#..L......S.#',
+      '#.##..#..##.#',
+      '#L....#....L#',
+      '#############',
+    ],
+  },
+  {
+    n: 5, name: 'Ropewalk Rows', oilCap: 3, dawn: 52,
+    hint: 'Six lamps, three measures, and dawn in no mood to wait. Spend the can where the walk is longest.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 0,
+    map: [
+      '#############',
+      '#.....#L....#',
+      '#.##..#..##.#',
+      '#S.........L#',
+      '#.##..#..##.#',
+      '#D.L..#..L.E#',
+      '#############',
+    ],
+  },
+  {
+    n: 6, name: "St Cuthbert's Close", oilCap: 3, dawn: 78,
+    hint: 'Seven lamps across the whole close. Decide which side of the parish your oil belongs to before you spend a measure of it.',
+    rules: { wind: false, soot: false, shortCan: false },
+    gustEvery: 0,
+    map: [
+      '###############',
+      '#D.....#.L....#',
+      '#.###..#..###.#',
+      '#..S.......L..#',
+      '#.###..#..###.#',
+      '#L.....#...E..#',
+      '#..##..#..##..#',
+      '#......#.L...L#',
+      '###############',
+    ],
+  },
 ];
+
 
 export function parseRound(round) {
   const walls = new Set();

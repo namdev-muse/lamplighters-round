@@ -34,13 +34,24 @@ par, dawn, oil, lamps lit — never the route that walks it.
 | I | Marrow Lane | 3 | 3 | 18 | 24 |
 | II | The Tannery Rows | 4 | 3 | 36 | 42 |
 | III | Chapel Green | 5 | 2 | 46 | 49 |
+| IV | Millpond Walk | 5 | 3 | 44 | 54 |
+| V | Ropewalk Rows | 6 | 3 | 48 | 52 |
+| VI | St Cuthbert's Close | 7 | 3 | 72 | 78 |
 
 Marrow Lane teaches the walk. The Tannery Rows makes the can
 bind — four lamps, three measures, so the refill is part of
 the route, and walking to the nearest lamp every time dawns
 you. Chapel Green shortens the can to two round a green of
 five lamps with three turns of slack: the round must be
-planned, not itched.
+planned, not itched. Millpond Walk is the rest after it — a
+longer parish with ten turns of slack, though nearest-first
+walking still dawns. Ropewalk Rows is the spike: six lamps,
+four turns of slack. St Cuthbert's Close is the climax so
+far — seven lamps across a fifteen-wide close, and the whole
+round turns on deciding which side of the parish your oil
+belongs to before you spend it. Ribbons on the wind-lane
+lamps and sooty glass are visible from Millpond Walk on,
+waiting for the rules that will make them matter.
 
 Sealed for later rounds, defined in the sim and waiting on
 the sign: **wind gusts** that blow out exposed lamps on a
@@ -58,9 +69,10 @@ chips on the sign say which rules bind.
   ranks, and the depth systems behind per-round rules flags
   (sealed in the shipped rounds).
 - Every round is BFS solver-certified in `tests/bot.js`
-  (pars 18 / 36 / 46); greedy-nearest fails Rounds II–III,
-  farthest-first fails all three, seeded random walks win
-  0/300 on every round, no-input dawns.
+  (pars 18 / 36 / 46 / 44 / 48 / 72); greedy-nearest fails
+  Rounds II–VI, farthest-first fails all six, left-to-right
+  fails IV–VI, seeded random walks win 0/300 on every round,
+  no-input dawns.
 - Web Audio synth SFX (boots on cobbles, lamp catch, can
   refill, parish bells), settings for volume / reduce shake /
   reduce flashing, progress in localStorage.

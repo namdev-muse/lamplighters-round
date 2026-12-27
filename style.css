@@ -1,4 +1,4 @@
-/* The Lamplighter's Round v0.1.0 — enamel street-sign kit:
+/* The Lamplighter's Round v0.2.0 — enamel street-sign kit:
    deep indigo dusk, cream enamel, oxblood-red sign paint,
    brass fittings. Nothing here belongs in another game. */
 :root {
@@ -134,7 +134,7 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 }
 #btn-start { font-size: 18px; padding: 11px 30px; border-radius: 6px 6px 16px 16px; }
 #menu-cards {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  display: grid; grid-template-columns: repeat(3, 1fr);
   gap: 12px; margin: 20px auto 4px; max-width: 760px;
 }
 .sign-card {
@@ -193,4 +193,5 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
   #hud-title { font-size: 17px; }
   #controls-bar { display: none !important; }
   #menu-board { padding: 18px 16px 16px; }
+  #menu-cards { grid-template-columns: repeat(2, 1fr); }
 }
