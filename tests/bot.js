@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.5.0 — solver certification + bot
+// The Lamplighter's Round v1.0.0 — solver certification + bot
 // gates. Every shipped round is BFS-certified at par; greedy
 // nearest-lamp, farthest-first, left-to-right, random-walk and
 // no-input bots must fail to beat dawn where the design says so

@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.5.0 — tail check: shipped files,
+// The Lamplighter's Round v1.0.0 — tail check: shipped files,
 // version strings, identity hygiene.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,11 +17,11 @@ for (const f of ['index.html', 'style.css', 'game.js', 'physics.js', 'README.md'
   check(`ships ${f}`, fs.existsSync(path.join(ROOT, f)));
 }
 const pkg = JSON.parse(read('package.json'));
-check('package version 0.5.0', pkg.version === '0.5.0', pkg.version);
+check('package version 1.0.0', pkg.version === '1.0.0', pkg.version);
 check('package name lamplighters-round', pkg.name === 'lamplighters-round');
 const index = read('index.html');
-check('style cache-bust 0.5.0', index.includes('style.css?v=0.5.0'));
-check('game cache-bust 0.5.0', index.includes('game.js?v=0.5.0'));
+check('style cache-bust 1.0.0', index.includes('style.css?v=1.0.0'));
+check('game cache-bust 1.0.0', index.includes('game.js?v=1.0.0'));
 check('title present', index.includes("The Lamplighter's Round"));
 check('settings wired in markup',
   index.includes('set-shake') && index.includes('set-flash') &&
@@ -29,15 +29,15 @@ check('settings wired in markup',
 check('HUD oil + dawn shipped',
   index.includes('hud-oil') && index.includes('hud-dawnbar'));
 const game = read('game.js');
-check('game.js header version 0.5.0', game.includes("Lamplighter's Round v0.5.0"));
-check('physics import cache-bust 0.5.0', game.includes('physics.js?v=0.5.0'));
+check('game.js header version 1.0.0', game.includes("Lamplighter's Round v1.0.0"));
+check('physics import cache-bust 1.0.0', game.includes('physics.js?v=1.0.0'));
 check('test hook window.__lamplighter', game.includes('window.__lamplighter'));
 check('DPR capped at 1.75', game.includes('Math.min(window.devicePixelRatio || 1, 1.75)'));
 check('deep links supported', game.includes("params.get('level')") &&
   game.includes("params.get('unlock')"));
 const physics = read('physics.js');
-check('physics header version 0.5.0', physics.includes("Lamplighter's Round v0.5.0"));
-check('physics VERSION 0.5.0', physics.includes("VERSION = '0.5.0'"));
+check('physics header version 1.0.0', physics.includes("Lamplighter's Round v1.0.0"));
+check('physics VERSION 1.0.0', physics.includes("VERSION = '1.0.0'"));
 check('sim has no DOM', !physics.includes('document.') && !physics.includes('window.'));
 check('sim has no Math.random', !physics.includes('Math.random'));
 check('depth systems bound in sim',
@@ -59,7 +59,7 @@ check('README lists rounds',
   /Crown/.test(readme));
 check('README names the depth rules',
   /wind/i.test(readme) && /soot/i.test(readme) && /oil/i.test(readme));
-check('DEVLOG has v0.5.0 entry', read('docs/DEVLOG.md').includes('v0.5.0'));
+check('DEVLOG has v1.0.0 entry', read('docs/DEVLOG.md').includes('v1.0.0'));
 check('DEVLOG keeps v0.3.0 entry', read('docs/DEVLOG.md').includes('v0.3.0'));
 check('DEVLOG keeps v0.2.0 entry', read('docs/DEVLOG.md').includes('v0.2.0'));
 check('DEVLOG keeps v0.1.0 entry', read('docs/DEVLOG.md').includes('v0.1.0'));

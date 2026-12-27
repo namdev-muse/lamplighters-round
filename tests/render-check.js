@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.5.0 — headless render check:
+// The Lamplighter's Round v1.0.0 — headless render check:
 // enamel-sign menu, round play, named denial, solver-line win,
 // pause, settings, deep links, size sweep screenshots.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -22,8 +22,8 @@ const keyFor = (a) => a.type === 'trim' ? 't'
 try {
   await game.goto();
   let s = await state();
-  check('hook reports version 0.5.0',
-    await page.evaluate(() => window.__lamplighter.version) === '0.5.0');
+  check('hook reports version 1.0.0',
+    await page.evaluate(() => window.__lamplighter.version) === '1.0.0');
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('#menu-board h1').isVisible());
   check('twelve street signs', await page.locator('#menu-cards .sign-card').count() === 12);

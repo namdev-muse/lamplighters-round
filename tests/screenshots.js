@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.5.0 — capture the README/doc
+// The Lamplighter's Round v1.0.0 — capture the README/doc
 // screenshots (menu, rounds mid-walk, win, dawn, size sweep).
 // The render check captures the same set; this is the
 // standalone refresh.
