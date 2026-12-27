@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.2.1 — headless render check:
+// The Lamplighter's Round v0.3.0 — headless render check:
 // enamel-sign menu, round play, named denial, solver-line win,
 // pause, settings, deep links, size sweep screenshots.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -22,13 +22,13 @@ const keyFor = (a) => a.type === 'trim' ? 't'
 try {
   await game.goto();
   let s = await state();
-  check('hook reports version 0.2.1',
-    await page.evaluate(() => window.__lamplighter.version) === '0.2.1');
+  check('hook reports version 0.3.0',
+    await page.evaluate(() => window.__lamplighter.version) === '0.3.0');
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('#menu-board h1').isVisible());
-  check('six street signs', await page.locator('#menu-cards .sign-card').count() === 6);
+  check('twelve street signs', await page.locator('#menu-cards .sign-card').count() === 12);
   check('round I open, rest dark until walked',
-    await page.locator('#menu-cards .sign-card:disabled').count() === 5);
+    await page.locator('#menu-cards .sign-card:disabled').count() === 11);
   check('sealed rule chips on menu',
     await page.locator('#menu-chips .chip').count() === 3);
   await shot('menu-1280x720.png');
@@ -145,6 +145,27 @@ try {
   check('round VI mid-walk: lamps catching', s.lit >= 2, JSON.stringify(s));
   await shot('round6-mid-1280x720.png');
 
+  // deep links to the M3 rounds: VII wind lane and XII climax
+  await game.goto('?level=7');
+  await page.waitForTimeout(400);
+  s = await state();
+  check('deep link starts round VII', s.screen === 'play' && s.level === 7 && s.total === 7,
+    JSON.stringify(s));
+  await shot('round7-1280x720.png');
+  await game.goto('?level=12');
+  await page.waitForTimeout(400);
+  s = await state();
+  check('deep link starts round XII', s.screen === 'play' && s.level === 12 && s.total === 8,
+    JSON.stringify(s));
+  const line12 = solve(ROUNDS[11]).path;
+  for (const a of line12.slice(0, 34)) {
+    await page.keyboard.press(keyFor(a));
+    await page.waitForTimeout(60);
+  }
+  s = await state();
+  check('round XII mid-walk: lamps catching', s.lit >= 3, JSON.stringify(s));
+  await shot('round12-mid-1280x720.png');
+
   // dawn failure state: wait the round away on round I
   await game.goto('?level=1');
   await page.waitForTimeout(300);
@@ -164,8 +185,9 @@ try {
   await game.goto('?unlock=1');
   await page.waitForTimeout(400);
   const cardsText = await page.locator('#menu-cards').textContent();
-  check('signs count every lamp (IV 5, VI 7)',
-    /5 lamps/.test(cardsText) && /7 lamps/.test(cardsText), cardsText);
+  check('signs count every lamp (IV 5, VI 7, XII 8)',
+    /5 lamps/.test(cardsText) && /7 lamps/.test(cardsText) &&
+    /8 lamps/.test(cardsText), cardsText);
   await page.evaluate(() =>
     localStorage.setItem('lamplighter-ranks', JSON.stringify({ 6: 'S' })));
   await game.goto();
@@ -190,8 +212,8 @@ try {
   await shot('round1-1080x2340.png');
   await game.goto();
   await page.waitForTimeout(500);
-  check('portrait menu shows six signs',
-    await page.locator('#menu-cards .sign-card').count() === 6);
+  check('portrait menu shows twelve signs',
+    await page.locator('#menu-cards .sign-card').count() === 12);
   await shot('menu-1080x2340.png');
 
   check('no console errors', game.errors.length === 0, game.errors.join(' | '));

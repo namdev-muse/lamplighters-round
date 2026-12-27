@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.2.1 — solver certification + bot
+// The Lamplighter's Round v0.3.0 — solver certification + bot
 // gates. Every shipped round is BFS-certified at par; greedy
 // nearest-lamp, farthest-first, left-to-right, random-walk and
 // no-input bots must fail to beat dawn where the design says so
@@ -44,6 +44,13 @@ function strategyBot(round, pick) {
   const parsed = run.parsed;
   let guard = 0;
   while (run.status === 'walking' && guard++ < 600) {
+    const li = parsed.lamps.findIndex(
+      (l) => l.x === run.pos.x && l.y === run.pos.y);
+    if (li >= 0 && !run.lit[li] && round.rules.soot &&
+        !run.trimmed[li] && run.oil > 0) {
+      applyAction(run, { type: 'trim' });
+      continue;
+    }
     const unlit = parsed.lamps
       .map((l, i) => ({ ...l, i }))
       .filter((l) => !run.lit[l.i]);
@@ -140,6 +147,37 @@ for (const round of ROUNDS) {
   }
   check(`no-input fails round ${round.n}`, idle.status === 'dawned');
 }
+
+// M3: VII–XII par lines verified under their M4 unsealed rules.
+// Dawn is tight for sealed play; M4 extends dawn where unsealing
+// lengthens the round. Greedy must dawn under unsealed rules too.
+console.log('bot: VII-XII under M4 unsealed rules');
+const M4 = [
+  { wind: true }, { soot: true }, { shortCan: true },
+  { wind: true, soot: true }, { soot: true, shortCan: true },
+  { wind: true, soot: true, shortCan: true },
+];
+const M4_PAR = [55, 59, 72, 62, 87, 76];
+const M4_DAWN = [62, 65, 78, 69, 94, 83];
+ROUNDS.slice(6).forEach((round, i) => {
+  const live = {
+    ...round, dawn: M4_DAWN[i],
+    rules: { ...round.rules, ...M4[i] },
+  };
+  const s = solve(live);
+  check(`round ${round.n} unsealed par ${M4_PAR[i]} < M4 dawn ${M4_DAWN[i]}`,
+    !!s && s.par === M4_PAR[i] && s.par < M4_DAWN[i],
+    s && s.par);
+  const run = newRun(live);
+  for (const a of s.path) applyAction(run, a);
+  check(`round ${round.n} unsealed solver line wins at par`,
+    run.status === 'won' && run.turns === M4_PAR[i],
+    `${run.status} ${run.turns}`);
+  const greedy = strategyBot(live, picks['greedy-nearest']);
+  console.log(`  greedy unsealed round ${round.n}: ${greedy.status} at ${greedy.turns} turns (M4 dawn ${M4_DAWN[i]})`);
+  check(`greedy-nearest fails round ${round.n} unsealed`,
+    greedy.status !== 'won');
+});
 
 console.log(`bot: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.2.1 — sim smoke tests: movement,
+// The Lamplighter's Round v0.3.0 — sim smoke tests: movement,
 // lighting, oil, denials, dawn, ranks, sealed depth systems.
 import {
   VERSION, ROUNDS, parseRound, newRun, applyAction, litCount, solve,
@@ -11,8 +11,8 @@ function check(name, cond, extra) {
 }
 const mv = (dx, dy) => ({ type: 'move', dx, dy });
 
-check('version 0.2.1', VERSION === '0.2.1', VERSION);
-check('six rounds shipped', ROUNDS.length === 6);
+check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('twelve rounds shipped', ROUNDS.length === 12);
 for (const round of ROUNDS) {
   const p = parseRound(round);
   check(`round ${round.n} has a start`, !!p.start);
@@ -34,7 +34,7 @@ for (const round of ROUNDS) {
 
 // M2: depth seeds visible (exposed + sooty placed, still sealed)
 // and sawtooth slack IV rest > V spike, VI climax largest parish
-for (const round of ROUNDS.slice(3)) {
+for (const round of ROUNDS.slice(3, 6)) {
   const p = parseRound(round);
   check(`round ${round.n} seeds visible: exposed + sooty placed`,
     p.lamps.some((l) => l.exposed) && p.lamps.some((l) => l.sooty));
@@ -46,6 +46,29 @@ for (const round of ROUNDS.slice(3)) {
   check('VI climax: seven lamps, largest parish',
     parseRound(ROUNDS[5]).lamps.length === 7 &&
     parseRound(ROUNDS[5]).w === 15);
+}
+
+// M3: VII–XII depth seeds match their M4 systems (still sealed):
+// VII/X/XII carry ribbons, VIII/X/XI/XII sooty glass, XII is the
+// eight-lamp climax, XI the long spike.
+{
+  const seeds = ROUNDS.slice(6).map((r) => {
+    const p = parseRound(r);
+    return [p.lamps.filter((l) => l.exposed).length,
+      p.lamps.filter((l) => l.sooty).length, p.lamps.length];
+  });
+  check('VII wind seeds: 3 exposed of 7', seeds[0].join() === '3,0,7', seeds[0]);
+  check('VIII soot seeds: 3 sooty of 6', seeds[1].join() === '0,3,6', seeds[1]);
+  check('IX short-can round: 6 plain lamps', seeds[2].join() === '0,0,6', seeds[2]);
+  check('X wind+soot seeds: 3 exposed 2 sooty of 8',
+    seeds[3].join() === '3,2,8', seeds[3]);
+  check('XI soot spike: 3 sooty of 7, par 74',
+    seeds[4].join() === '0,3,7' && ROUNDS[10].par === 74, seeds[4]);
+  check('XII climax: 2 exposed 2 sooty of 8',
+    seeds[5].join() === '2,2,8', seeds[5]);
+  check('gust schedules set on wind rounds VII/X/XII',
+    ROUNDS[6].gustEvery === 14 && ROUNDS[9].gustEvery === 16 &&
+    ROUNDS[11].gustEvery === 16);
 }
 
 // movement + named free denial
