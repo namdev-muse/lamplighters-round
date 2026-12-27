@@ -1,5 +1,24 @@
 # Devlog — The Lamplighter's Round
 
+## v0.3.0 — M3: the full twelve rounds (2026-12-27)
+
+The parish is whole: twelve rounds on the sign. Gale Green
+(VII, seven lamps, ribbons in the east wind lane), Chimney
+Court (VIII, three sooty lamps), Measure Lane (IX, six lamps
+against the measure), St Swithun's Ring (X, eight lamps round
+the ring), Soot Lane (XI, the long spike — seven lamps, par
+74) and The Lamplighter's Crown (XII, eight lamps, ribbons
+and soot together). The depth rules stay sealed for one more
+milestone, but every new round is already solver-verified
+under the rules that will unseal in it — wind on VII, soot on
+VIII, the short can on IX, combined on X–XII — so unsealing
+is a flip, not a redesign. Greedy-nearest, farthest-first and
+left-to-right walking dawn on every new round, sealed and
+unsealed alike; random walks still win 0/300. The solver got
+a hundredfold faster along the way (integer-encoded BFS), so
+the sign paints without the old two-second pause. The menu
+sign now carries all twelve rounds in four columns.
+
 ## v0.2.1 — sign fixes (2026-12-27)
 
 Live playtest of Millpond Walk and St Cuthbert's Close (both
