@@ -1,8 +1,8 @@
-// The Lamplighter's Round v0.5.0 — a dusk parish in Canvas 2D.
+// The Lamplighter's Round v1.0.0 — a dusk parish in Canvas 2D.
 // Enamel street signs, cobbled lanes, brick house fronts and a
 // lamplighter with pole and oil can, all drawn for this game.
 // The sim lives in physics.js; this file is scene, sound, input.
-import { VERSION, ROUNDS, newRun, applyAction, litCount, effectiveCap } from './physics.js?v=0.5.0';
+import { VERSION, ROUNDS, newRun, applyAction, litCount, effectiveCap } from './physics.js?v=1.0.0';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
