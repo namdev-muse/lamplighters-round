@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.3.0 — solver certification + bot
+// The Lamplighter's Round v0.4.0 — solver certification + bot
 // gates. Every shipped round is BFS-certified at par; greedy
 // nearest-lamp, farthest-first, left-to-right, random-walk and
 // no-input bots must fail to beat dawn where the design says so
@@ -148,35 +148,26 @@ for (const round of ROUNDS) {
   check(`no-input fails round ${round.n}`, idle.status === 'dawned');
 }
 
-// M3: VII–XII par lines verified under their M4 unsealed rules.
-// Dawn is tight for sealed play; M4 extends dawn where unsealing
-// lengthens the round. Greedy must dawn under unsealed rules too.
-console.log('bot: VII-XII under M4 unsealed rules');
-const M4 = [
-  { wind: true }, { soot: true }, { shortCan: true },
-  { wind: true, soot: true }, { soot: true, shortCan: true },
-  { wind: true, soot: true, shortCan: true },
-];
+// M4: VII-XII shipped with the depth systems live. Ablation:
+// the same rounds with every system sealed must be strictly
+// easier (lower par), proving the systems bind. Greedy-nearest
+// already dawns on all of them in the gates above.
+console.log('bot: VII-XII depth ablation (sealed vs live)');
 const M4_PAR = [55, 59, 72, 62, 87, 76];
-const M4_DAWN = [62, 65, 78, 69, 94, 83];
+const SEALED_PAR = [54, 56, 54, 56, 74, 62];
 ROUNDS.slice(6).forEach((round, i) => {
-  const live = {
-    ...round, dawn: M4_DAWN[i],
-    rules: { ...round.rules, ...M4[i] },
-  };
-  const s = solve(live);
-  check(`round ${round.n} unsealed par ${M4_PAR[i]} < M4 dawn ${M4_DAWN[i]}`,
-    !!s && s.par === M4_PAR[i] && s.par < M4_DAWN[i],
-    s && s.par);
-  const run = newRun(live);
-  for (const a of s.path) applyAction(run, a);
-  check(`round ${round.n} unsealed solver line wins at par`,
+  check(`round ${round.n} live par ${M4_PAR[i]} < dawn ${round.dawn}`,
+    round.par === M4_PAR[i] && round.par < round.dawn, round.par);
+  const sealed = solve(round,
+    { wind: false, soot: false, shortCan: false });
+  check(`round ${round.n} ablation: sealed par ${SEALED_PAR[i]} < live ${M4_PAR[i]}`,
+    !!sealed && sealed.par === SEALED_PAR[i] && sealed.par < round.par,
+    sealed && sealed.par);
+  const run = newRun(round);
+  for (const a of solve(round).path) applyAction(run, a);
+  check(`round ${round.n} live solver line wins at par`,
     run.status === 'won' && run.turns === M4_PAR[i],
     `${run.status} ${run.turns}`);
-  const greedy = strategyBot(live, picks['greedy-nearest']);
-  console.log(`  greedy unsealed round ${round.n}: ${greedy.status} at ${greedy.turns} turns (M4 dawn ${M4_DAWN[i]})`);
-  check(`greedy-nearest fails round ${round.n} unsealed`,
-    greedy.status !== 'won');
 });
 
 console.log(`bot: ${passed} passed, ${failed} failed`);

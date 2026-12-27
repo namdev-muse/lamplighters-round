@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.3.0 — headless render check:
+// The Lamplighter's Round v0.4.0 — headless render check:
 // enamel-sign menu, round play, named denial, solver-line win,
 // pause, settings, deep links, size sweep screenshots.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -22,22 +22,24 @@ const keyFor = (a) => a.type === 'trim' ? 't'
 try {
   await game.goto();
   let s = await state();
-  check('hook reports version 0.3.0',
-    await page.evaluate(() => window.__lamplighter.version) === '0.3.0');
+  check('hook reports version 0.4.0',
+    await page.evaluate(() => window.__lamplighter.version) === '0.4.0');
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('#menu-board h1').isVisible());
   check('twelve street signs', await page.locator('#menu-cards .sign-card').count() === 12);
   check('round I open, rest dark until walked',
     await page.locator('#menu-cards .sign-card:disabled').count() === 11);
-  check('sealed rule chips on menu',
-    await page.locator('#menu-chips .chip').count() === 3);
+  check('live rule chips on menu',
+    await page.locator('#menu-chips .chip.live').count() === 3);
   await shot('menu-1280x720.png');
 
   await page.click('#btn-start');
   await page.waitForTimeout(400);
   s = await state();
   check('round I starts in play', s.screen === 'play' && s.level === 1, JSON.stringify(s));
-  check('sealed chips in HUD', await page.locator('#hud-chips .chip').count() === 3);
+  check('plain-round chips in HUD (none live)',
+    await page.locator('#hud-chips .chip').count() === 3 &&
+    await page.locator('#hud-chips .chip.live').count() === 0);
   check('hint teaches the round', await page.locator('#hint').isVisible());
   await shot('round1-1280x720.png');
 
@@ -145,17 +147,39 @@ try {
   check('round VI mid-walk: lamps catching', s.lit >= 2, JSON.stringify(s));
   await shot('round6-mid-1280x720.png');
 
-  // deep links to the M3 rounds: VII wind lane and XII climax
+  // deep links to the M4 rounds: VII wind, VIII soot, IX short
+  // can, XII climax with all three systems live
   await game.goto('?level=7');
   await page.waitForTimeout(400);
   s = await state();
-  check('deep link starts round VII', s.screen === 'play' && s.level === 7 && s.total === 7,
+  check('deep link starts round VII, wind live, gust counted down',
+    s.screen === 'play' && s.level === 7 && s.total === 7 &&
+    s.rules.wind && !s.rules.soot && s.gustIn === 14,
     JSON.stringify(s));
+  check('VII HUD shows gust countdown + live wind chip',
+    /gust in 14/.test(await page.locator('#hud-turns').textContent()) &&
+    await page.locator('#hud-chips .chip.live').count() === 1);
   await shot('round7-1280x720.png');
+  await game.goto('?level=8');
+  await page.waitForTimeout(400);
+  s = await state();
+  check('round VIII soot live', s.level === 8 && s.rules.soot && !s.rules.wind,
+    JSON.stringify(s));
+  await shot('round8-1280x720.png');
+  await game.goto('?level=9');
+  await page.waitForTimeout(400);
+  s = await state();
+  check('round IX short can: oil starts at 2',
+    s.level === 9 && s.rules.shortCan && s.oil === 2, JSON.stringify(s));
+  check('IX HUD oil pips show the crossed measure',
+    (await page.locator('#hud-oil').textContent()).includes('⊘'));
+  await shot('round9-1280x720.png');
   await game.goto('?level=12');
   await page.waitForTimeout(400);
   s = await state();
-  check('deep link starts round XII', s.screen === 'play' && s.level === 12 && s.total === 8,
+  check('deep link starts round XII, all systems live',
+    s.screen === 'play' && s.level === 12 && s.total === 8 &&
+    s.rules.wind && s.rules.soot && s.rules.shortCan,
     JSON.stringify(s));
   const line12 = solve(ROUNDS[11]).path;
   for (const a of line12.slice(0, 34)) {

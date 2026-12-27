@@ -1,5 +1,5 @@
-// The Lamplighter's Round v0.3.0 — sim smoke tests: movement,
-// lighting, oil, denials, dawn, ranks, sealed depth systems.
+// The Lamplighter's Round v0.4.0 — sim smoke tests: movement,
+// lighting, oil, denials, dawn, ranks, unsealed depth systems.
 import {
   VERSION, ROUNDS, parseRound, newRun, applyAction, litCount, solve,
 } from '../physics.js';
@@ -11,7 +11,7 @@ function check(name, cond, extra) {
 }
 const mv = (dx, dy) => ({ type: 'move', dx, dy });
 
-check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('version 0.4.0', VERSION === '0.4.0', VERSION);
 check('twelve rounds shipped', ROUNDS.length === 12);
 for (const round of ROUNDS) {
   const p = parseRound(round);
@@ -19,8 +19,15 @@ for (const round of ROUNDS) {
   check(`round ${round.n} lamps >= 3`, p.lamps.length >= 3, p.lamps.length);
   check(`round ${round.n} par solved`, round.par > 0 && round.par < round.dawn,
     `par ${round.par} dawn ${round.dawn}`);
-  check(`round ${round.n} depth sealed`,
-    !round.rules.wind && !round.rules.soot && !round.rules.shortCan);
+  const LIVE = [
+    [], [], [], [], [], [],
+    ['wind'], ['soot'], ['shortCan'],
+    ['wind', 'soot'], ['soot', 'shortCan'],
+    ['wind', 'soot', 'shortCan'],
+  ][round.n - 1];
+  check(`round ${round.n} depth rules live: ${LIVE.join('+') || 'plain'}`,
+    ['wind', 'soot', 'shortCan'].every(
+      (k) => round.rules[k] === LIVE.includes(k)));
   // solver line wins at par through the real sim
   const run = newRun(round);
   const { path } = solve(round);
@@ -32,7 +39,7 @@ for (const round of ROUNDS) {
     litCount(run) === run.lit.length);
 }
 
-// M2: depth seeds visible (exposed + sooty placed, still sealed)
+// M2: depth seeds visible (exposed + sooty placed, plain rules)
 // and sawtooth slack IV rest > V spike, VI climax largest parish
 for (const round of ROUNDS.slice(3, 6)) {
   const p = parseRound(round);
@@ -48,7 +55,7 @@ for (const round of ROUNDS.slice(3, 6)) {
     parseRound(ROUNDS[5]).w === 15);
 }
 
-// M3: VII–XII depth seeds match their M4 systems (still sealed):
+// M4: VII-XII depth seeds match their live systems:
 // VII/X/XII carry ribbons, VIII/X/XI/XII sooty glass, XII is the
 // eight-lamp climax, XI the long spike.
 {
@@ -62,8 +69,8 @@ for (const round of ROUNDS.slice(3, 6)) {
   check('IX short-can round: 6 plain lamps', seeds[2].join() === '0,0,6', seeds[2]);
   check('X wind+soot seeds: 3 exposed 2 sooty of 8',
     seeds[3].join() === '3,2,8', seeds[3]);
-  check('XI soot spike: 3 sooty of 7, par 74',
-    seeds[4].join() === '0,3,7' && ROUNDS[10].par === 74, seeds[4]);
+  check('XI soot+short spike: 3 sooty of 7, par 87',
+    seeds[4].join() === '0,3,7' && ROUNDS[10].par === 87, seeds[4]);
   check('XII climax: 2 exposed 2 sooty of 8',
     seeds[5].join() === '2,2,8', seeds[5]);
   check('gust schedules set on wind rounds VII/X/XII',
