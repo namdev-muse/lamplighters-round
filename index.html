@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lamplighter's Round — a dusk street puzzle</title>
+<meta name="description" content="Walk the dusk streets with pole and oil can: light every lamp, mind the measure of oil, and be home at the oil store before dawn.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header id="hud" hidden>
+  <p class="hud-kicker">✦ the night watch ✦</p>
+  <div id="hud-title">Round I — Marrow Lane</div>
+  <div id="hud-stats">
+    <span id="hud-turns">0 turns · par 18 · dawn at 24</span>
+    <div class="hud-row"><span class="hud-label">oil can</span><span id="hud-oil" aria-label="oil measures"></span></div>
+    <div class="hud-row"><span id="hud-lamps">lamps lit 0 / 3</span><span id="hud-lamp-pips" aria-label="lamps lit"></span></div>
+    <div id="hud-dawnbar" aria-hidden="true"><div id="hud-dawnfill"></div></div>
+  </div>
+  <div id="hud-chips"></div>
+  <div id="hint" hidden></div>
+  <div id="hud-buttons">
+    <button id="btn-restart" title="Walk the round again (R)">Walk anew</button>
+    <button id="btn-mute" title="Mute (M)">Sound ♪</button>
+    <button id="btn-pause" title="Pause (P)">Pause</button>
+    <button id="btn-menu">Street signs</button>
+  </div>
+</header>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<section id="menu">
+  <div id="menu-board">
+    <p class="menu-kicker">✦ &nbsp;DUSK FALLS ON THE PARISH&nbsp; ✦</p>
+    <h1>The Lamplighter's <span>Round</span></h1>
+    <p class="menu-blurb">Pole over your shoulder, oil can in hand. Walk the
+      cobbled lanes, light every lamp from your measure of oil, and be
+      home at the oil store before dawn — the nearest lamp is not
+      always the next lamp.</p>
+    <button id="btn-start">Take up the pole</button>
+    <div id="menu-cards"></div>
+    <div id="menu-chips"></div>
+    <p id="menu-foot">No round walked yet. The lamps are cold and waiting.</p>
+    <div id="menu-settings">
+      <label><input type="checkbox" id="set-shake"> Reduce shake</label>
+      <label><input type="checkbox" id="set-flash"> Reduce flashing</label>
+      <label>Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    </div>
+  </div>
+</section>
+
+<section id="settled" hidden>
+  <div id="settled-card">
+    <div id="settled-seal">S</div>
+    <h2 id="settled-title">The parish glows</h2>
+    <p id="settled-line"></p>
+    <div id="settled-buttons">
+      <button id="btn-next">Next round</button>
+      <button id="btn-replay">Walk it again</button>
+      <button id="btn-settled-menu">Street signs</button>
+    </div>
+  </div>
+</section>
+
+<section id="paused" hidden>
+  <div id="paused-card">
+    <h2>The watch stands easy</h2>
+    <p>Paused — the lamps keep their own counsel.</p>
+    <button id="btn-resume">Back to the round</button>
+  </div>
+</section>
+
+<footer id="controls-bar" hidden>WASD / arrows walk · click a neighbouring cobble · T trims a wick · . waits · R walks anew · P pause · M mute</footer>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
