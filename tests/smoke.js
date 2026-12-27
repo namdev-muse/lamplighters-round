@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.1.0 — sim smoke tests: movement,
+// The Lamplighter's Round v0.2.0 — sim smoke tests: movement,
 // lighting, oil, denials, dawn, ranks, sealed depth systems.
 import {
   VERSION, ROUNDS, parseRound, newRun, applyAction, litCount, solve,
@@ -11,8 +11,8 @@ function check(name, cond, extra) {
 }
 const mv = (dx, dy) => ({ type: 'move', dx, dy });
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('three rounds shipped', ROUNDS.length === 3);
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('six rounds shipped', ROUNDS.length === 6);
 for (const round of ROUNDS) {
   const p = parseRound(round);
   check(`round ${round.n} has a start`, !!p.start);
@@ -30,6 +30,22 @@ for (const round of ROUNDS) {
     `${run.status} ${run.turns} ${run.rank}`);
   check(`round ${round.n} all lamps lit on win`,
     litCount(run) === run.lit.length);
+}
+
+// M2: depth seeds visible (exposed + sooty placed, still sealed)
+// and sawtooth slack IV rest > V spike, VI climax largest parish
+for (const round of ROUNDS.slice(3)) {
+  const p = parseRound(round);
+  check(`round ${round.n} seeds visible: exposed + sooty placed`,
+    p.lamps.some((l) => l.exposed) && p.lamps.some((l) => l.sooty));
+}
+{
+  const slack = ROUNDS.map((r) => r.dawn - r.par);
+  check('sawtooth: IV rest slack > V spike slack', slack[3] > slack[4],
+    slack.join('/'));
+  check('VI climax: seven lamps, largest parish',
+    parseRound(ROUNDS[5]).lamps.length === 7 &&
+    parseRound(ROUNDS[5]).w === 15);
 }
 
 // movement + named free denial

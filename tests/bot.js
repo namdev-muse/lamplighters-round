@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.1.0 — solver certification + bot
+// The Lamplighter's Round v0.2.0 — solver certification + bot
 // gates. Every shipped round is BFS-certified at par; greedy
 // nearest-lamp, farthest-first, left-to-right, random-walk and
 // no-input bots must fail to beat dawn where the design says so
@@ -115,6 +115,10 @@ for (const [name, pick] of Object.entries(picks)) {
       check('greedy may clear the teaching round', true);
     } else if (name === 'greedy-nearest') {
       check(`greedy-nearest fails round ${round.n}`, !won, `${run.status} ${run.turns}`);
+    } else if (name === 'farthest-first') {
+      check(`farthest-first fails round ${round.n}`, !won, `${run.status} ${run.turns}`);
+    } else if (name === 'left-to-right' && i >= 3) {
+      check(`left-to-right fails round ${round.n}`, !won, `${run.status} ${run.turns}`);
     }
   });
 }

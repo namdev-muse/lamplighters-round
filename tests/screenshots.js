@@ -1,4 +1,4 @@
-// The Lamplighter's Round v0.1.0 — capture the README/doc
+// The Lamplighter's Round v0.2.0 — capture the README/doc
 // screenshots (menu, rounds mid-walk, win, dawn, size sweep).
 // The render check captures the same set; this is the
 // standalone refresh.
@@ -43,6 +43,14 @@ try {
   await walk(line3.slice(20), 99);
   await page.waitForTimeout(1000);
   await game.shot(path.join(SHOTS, 'round3-win-1280x720.png'));
+  await game.goto('?level=4');
+  await page.waitForTimeout(400);
+  await game.shot(path.join(SHOTS, 'round4-1280x720.png'));
+  await game.goto('?level=6');
+  await page.waitForTimeout(400);
+  const line6 = solve(ROUNDS[5]).path;
+  await walk(line6, 30);
+  await game.shot(path.join(SHOTS, 'round6-mid-1280x720.png'));
   await page.setViewportSize({ width: 2560, height: 1080 });
   await game.goto();
   await page.waitForTimeout(500);
