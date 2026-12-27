@@ -1,6 +1,6 @@
 {
   "name": "lamplighters-round",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The Lamplighter's Round — a 2D dusk street puzzle. Walk the cobbled lanes, light every lamp from your oil can, and be home at the oil store before dawn.",
   "type": "module",
   "private": true,

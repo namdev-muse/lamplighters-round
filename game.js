@@ -1,8 +1,8 @@
-// The Lamplighter's Round v0.2.0 — a dusk parish in Canvas 2D.
+// The Lamplighter's Round v0.2.1 — a dusk parish in Canvas 2D.
 // Enamel street signs, cobbled lanes, brick house fronts and a
 // lamplighter with pole and oil can, all drawn for this game.
 // The sim lives in physics.js; this file is scene, sound, input.
-import { VERSION, ROUNDS, newRun, applyAction, litCount } from './physics.js?v=0.2.0';
+import { VERSION, ROUNDS, newRun, applyAction, litCount } from './physics.js?v=0.2.1';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -248,7 +248,8 @@ function syncHud() {
   hint.hidden = run.turns > 6;
 }
 function unlocked(idx) {
-  return unlockAll || idx === 0 || !!ranks[ROUNDS[idx - 1].n];
+  return unlockAll || idx === 0 || !!ranks[ROUNDS[idx].n] ||
+    !!ranks[ROUNDS[idx - 1].n];
 }
 function renderMenu() {
   const cards = $('menu-cards');
@@ -262,7 +263,7 @@ function renderMenu() {
     b.innerHTML = `${seal}<div class="card-round">Round ${ROMAN[i]}</div>
       <div class="card-name">${round.name}</div>
       <div class="card-meta">${unlocked(i)
-        ? `${round.map.join('').split('L').length - 1} lamps · can of ${round.oilCap}<br>par ${round.par} · dawn at ${round.dawn}`
+        ? `${(round.map.join('').match(/[LES]/g) || []).length} lamps · can of ${round.oilCap}<br>par ${round.par} · dawn at ${round.dawn}`
         : 'the lane is dark<br>walk the round before'}</div>`;
     b.addEventListener('click', () => { ensureAudio(); startRound(i); });
     cards.appendChild(b);
